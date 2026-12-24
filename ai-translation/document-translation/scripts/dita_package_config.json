@@ -1,0 +1,23 @@
+{
+  "source_lang": "zh-CN",
+  "target_lang": "en-US",
+  "cjk_pattern": "[\\u4e00-\\u9fff]",
+
+  "text_file_extensions": [".dita", ".ditamap", ".xml", ".json"],
+
+  "language_attributes": ["xml:lang", "lang", "cms:lang", "iba_lang", "imeCMS:iba_lang"],
+  "source_language_attributes": ["sourceLang", "cms:sourceLang", "iba_sourceLang"],
+
+  "json_language_keys": ["lang", "iba_lang", "xml:lang", "imeCMS:iba_lang"],
+  "json_source_language_keys": ["sourceLang", "iba_sourceLang", "cms:sourceLang"],
+
+  "title_attributes": {
+    "*.ditamap": ["navtitle", "cms:title"],
+    "infotree.xml": ["productname", "name", "cms:title", "navtitle", "title"],
+    "*.dita": ["cms:title"]
+  },
+  "json_title_keys": ["iba_title", "name"],
+
+  "conref_attr": "conref",
+  "conref_master_scheme": "com.imecms.doc.XMLDocumentMaster"
+}

@@ -1,0 +1,15 @@
+# 变更记录
+
+> 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
+
+- **v1.0.2** (2026-12-24) — 去内部信息，适配仓库转公开：`references/prompt-and-wiring.md` 中的内网 MCP endpoint 改为「公司内网 Dify 服务，地址由维护人单独提供」；版本号同步至 v1.0.2，MANIFEST 逐文件 md5 重算。触发：仓库改为 public，包内不应出现内网域名与 endpoint。
+- **v1.0.1** (2026-12-23) — 修 Windows 克隆后 `version_check.py` 误报 md5 不一致：仓库根新增 `.gitattributes`（`ai-translation/** text eol=lf`）保证跨平台 LF 检出；`version_check.py` 的 md5 改为对文本文件按 LF 归一化后计算，避免系统 `core.autocrlf=true` 把 LF 检出成 CRLF 导致校验失败。触发：Windows 克隆镜像后跑自检 FAIL。
+- **v1.0.0** (2026-12-23) — 首次整合发布到 `doc-skills` 仓库 `ai-translation/document-translation/`，汇总本轮全部改动：
+  1. **TM 统一走 Dify 知识库**：移除本地 TM 优先/双向匹配逻辑，删除 `tm_translate.py`、`tm_config.json`；技能只按核心驱动提示词调用 `mcp__dify-translation-mcp__技术文档AI翻译测试`，术语一致性由 Dify 服务端知识库保障。
+  2. **调用 TM 不写死**：不指定、不列举、不绑定任何具体 TM 文件或知识库名称/数量；知识库当前只上传部分 TM、后续由专人陆续补充，技能自动跟随、无需改动。
+  3. **输出格式与原文件相同**：`docx→docx`、`xlsx→xlsx`、`pptx→pptx`、`txt→txt`、`md→md`，纯译文以原文件为模板原位替换、保留结构与排版；双语对照沿用 `bilingual_export.py`。
+  4. **新增 PDF → DOCX 逻辑（场景 C）**：`workbuddy-pdf` 提取文本 → MCP 翻译 → `python-docx` 组装 DOCX（纯译文/双语对照）。当前环境不支持生成 PDF，故 PDF 是「输出格式与原文件相同」的唯一例外，固定输出 DOCX、不降级为 txt/md。
+  5. **版本控制**：新增 `VERSION`、`CHANGELOG.md`、`MANIFEST.json`（逐文件 md5）、`scripts/version_check.py`、`安装说明.md`，与同仓 `document-audit/dify-mcp-audit-report` 约定一致。
+  6. **实跑验证**：xlsx（DHF 开发文档清单 → 纯译文 + 双语，中文残留 0）、docx + PDF（G99 三句 → 两份纯译文 DOCX，两次独立调用译文完全一致，中文残留 0）、DITA/XLIFF/imeCMS zip 包（25 成员、42 个 XLIFF target 全回填）。
+  7. **通用化**：包内不含任何本机路径与私有配置，同事克隆仓库拷目录即可用；Dify 服务端提示词与知识库由作者统一维护。
+  触发：需要把整套翻译 skill 纳入 GitHub 版本管理，供同事直接安装使用。

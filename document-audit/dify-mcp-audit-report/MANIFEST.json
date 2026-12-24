@@ -1,0 +1,29 @@
+{
+  "version": "v3.3.9",
+  "files": {
+    "CHANGELOG.md": "ea94482c39e68738b5324e86b973cf5b",
+    "SKILL.md": "6830d8f9aa9f21cbdc5d0b1bf0c2af0a",
+    "references/config.example.md": "c34724e52f9460546c75515addb2a3ef",
+    "references/false_positive_baseline.md": "96350a335f14640796f2aa3e2b5869e1",
+    "references/feedback_template.md": "a5ad2b8e26f60124b31b2a7216fcffc1",
+    "references/prompt_fragment.md": "3a47d9b81e4b5ae87b03c2380d514ccd",
+    "references/report_structure.md": "1fa4b74948a603bbb4f8d3719ad8ea04",
+    "scripts/clean_results.py": "9d348e439194956c63fa616157aeee03",
+    "scripts/collect_strict.py": "9d80afac6a64233a917bdc59ebaf821a",
+    "scripts/consistency_scan.py": "7ebb806cf4cbeae4e7cdd3408ea639dc",
+    "scripts/extract_annotations.py": "c4e51ec1dc4565b4fd64249fabe580e6",
+    "scripts/feedback.py": "73268eb4936f24e777483b5dbf7cc4ac",
+    "scripts/guard_output.py": "d2f44d846bf8082f1bfc826aceb32d5d",
+    "scripts/guard_report.py": "729cd4e4ef7ef96f241735da7df2d10d",
+    "scripts/hard_filter.py": "ec1dec3ce4097d2771e66088c64fd8e0",
+    "scripts/noise_stats.py": "c5ba0a2cc195377129e50db44129dc32",
+    "scripts/pdf_page_diagnostics.py": "a0007e9791ea70c7b4476944a9e6fe2f",
+    "scripts/publish.py": "d9b81a173afd8475ac7bfcee745a6e89",
+    "scripts/render_html.py": "f1563fe50ed1ce87adcf75a27b1b7858",
+    "scripts/resolve_crossseg.py": "1a95820b3321987cc850ebcb29e30e38",
+    "scripts/setup.py": "61b7bd61ece1ab66e78be5c09385da6e",
+    "scripts/split_batches.py": "000291284c3e9c70cb511664702c52d6",
+    "scripts/version_check.py": "57272f13820c239754830f010ff60d0b",
+    "安装说明.md": "47808647c834b0fbe55169d14d92adca"
+  }
+}

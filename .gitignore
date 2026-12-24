@@ -1,0 +1,10 @@
+# 本机私有配置与运行产物，禁止入库
+config.md
+feedback/
+误报案例库.md
+
+# 系统 / Python 产物
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

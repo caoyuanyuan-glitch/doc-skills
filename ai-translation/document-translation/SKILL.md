@@ -1,0 +1,198 @@
+---
+name: document-translation
+description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该 MCP 工具自带描述为驱动提示词（"你是专业技术文档翻译引擎…只输出译文"），支持三类场景：(1) 普通文档 docx/xlsx/pptx/txt/md 提取段落、逐段翻译、组装成同格式译文或双语对照；(2) PDF 文档提取文本后翻译、输出 DOCX 纯译文或双语对照；(3) DITA / XLIFF / imeCMS 包（含 .dita/.ditamap/.xml/.json 与 .xlf/.xliff）的结构保真翻译，含标题属性、语言字段、conref 修复、XLIFF target 回填与校验。当用户要求翻译文档（含 PDF）、把文档做成中英双语、翻译 DITA/xlf/imeCMS 包，或提到用 dify-translation-mcp 翻译时使用本 Skill。
+agent_created: true
+---
+
+> 版本 v1.0.2 (2026-12-24)
+
+# 文档翻译（dify-translation-mcp 驱动）
+
+## Overview
+
+这是一个**专注文档翻译**的用户级 Skill。核心机制：以 `dify-translation-mcp` 工具描述里的那段提示词作为驱动 prompt，拼在每次调用的 `query` 前面，把文档提取成段落、逐段翻译、再组装成译文或双语文件。
+
+三大场景：
+
+**A. 普通文档 / 文本**（docx/xlsx/pptx/txt/md）：三段式流水线
+1. **提取** `scripts/extract_segments.py`：文档 → 段落 JSON；
+2. **翻译**：每段调用 Dify MCP（提示词前缀 + 段落）→ 译文 / pairs JSON；
+3. **组装** `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx。
+
+**C. PDF 文档**（.pdf）：提取 + 翻译 + 输出 DOCX
+1. **提取**：用 `workbuddy-pdf` 读取 PDF 文本（`-f md` 或 `-f md-plain`；可按 `-f txt` 交叉核对）；
+2. **翻译**：按核心驱动提示词调用 Dify MCP，得到段落译文 / pairs JSON；
+3. **组装**：用 `python-docx` 生成 DOCX（纯译文按原文编号逐段写入；双语对照用「原文 + 换行 + 译文」）。
+> ⚠️ 当前环境不支持生成 PDF，因此 PDF 是「输出格式与原文件相同」规则的**唯一例外**：**PDF 输入固定输出 DOCX**，不输出 PDF、也不降级为 txt/md。
+
+**B. 结构化包**（DITA / XLIFF / imeCMS）：两个互补脚本，串起来覆盖完整包
+1. `scripts/dita_package.py`：`.dita/.ditamap/.xml/.json` 的标题属性、语言字段、conref 修复；
+2. `scripts/xliff_package.py`：`.xlf/.xliff`（XLIFF 1.2/2.0）的 `<source>`→`<target>` 行内标签安全回填；
+3. 两者用同一个 MCP 翻译回调，各自 verify，输出完整译文包（回传平台不在本 Skill 范围）。
+
+## ⭐ 术语与翻译记忆库（TM）：统一由 Dify 知识库维护
+
+> **本 Skill 不读取、不配置任何本地 TM / 语料文件。** 翻译记忆库与术语资料由专人统一维护在 Dify 应用侧的知识库中；技能只负责按核心驱动提示词调用 MCP，知识库的命中与术语一致性由 Dify 服务端保障。
+
+- 使用者**无需**配置本地 TM 路径、无需安装 `openpyxl` 读库、无需关心 TM 文件格式。
+- **不写死要调用的 TM**：技能不指定、不列举、不绑定任何具体 TM 文件或知识库名。每次翻译只按核心驱动提示词调用 MCP，由 Dify 侧对知识库中**当前已上传的全部 TM** 自动检索匹配。
+- 知识库当前可能只上传了一部分 TM，后续由维护人陆续补充；技能无需任何改动即可自动用上新增 TM。
+- 译文术语与历史译法不一致时，联系知识库维护人更新 Dify 知识库，不要改本 Skill 或本地文件。
+- 本 Skill 对每一次翻译都直接走 MCP，不再做本地精确/模糊匹配分流。
+
+## 工作流决策树
+
+0. **任何翻译任务**：按「核心驱动提示词」调用 MCP 完成翻译；术语一致性由 Dify 知识库在服务端保障。
+1. **普通文本 / docx/xlsx/pptx/txt/md？** → 场景 A（步骤 1~3）；每段调 `mcp__dify-translation-mcp__技术文档AI翻译测试`。
+2. **PDF？** → 场景 C：`workbuddy-pdf` 提取文本 → MCP 翻译 → 输出 DOCX（纯译文或双语对照）。
+3. **DITA / XLIFF / imeCMS 包？** → 场景 B（步骤 B1~B2），`dita_package.py` + `xliff_package.py` 串联，详见 `references/dita-xlf-reference.md`。
+4. **要双语 docx/xlsx/pptx？** → MCP 输出 pairs JSON → `scripts/bilingual_export.py`；PDF 来源的双语直接用 python-docx 组装。
+5. **术语 / 规则核对？** → 联系知识库维护人；`references/prompt-and-wiring.md` 可供参考。技能不写死具体知识库名或 TM 清单，由 Dify 侧按当前知识库检索。
+6. **MCP 不可用？** → 提示用户启用连接器后再试；本地脚本仅用于准备/组装，不能替代 Dify 模型。
+
+## MCP 绑定声明（本 Skill 依赖的唯一外部能力）
+
+本 Skill **强绑定**到用户级 MCP server `dify-translation-mcp`，不依赖任何其它 MCP/连接器。
+
+| 项 | 值 |
+|---|---|
+| MCP server（连接器中显示名） | `dify-translation-mcp` |
+| 配置文件 | `~/.workbuddy/mcp.json` → `mcpServers.dify-translation-mcp` |
+| 调用的工具 | `mcp__dify-translation-mcp__技术文档AI翻译测试`（工具描述即本 Skill 的驱动提示词） |
+| 启用位置 | 左下角「+」→ **连接器** →（若未开）管理连接器 → 信任/启用 `dify-translation-mcp` |
+| 本 Skill 的入口 | 左下角「+」→ **技能** → `document-translation`（**不是**连接器入口） |
+
+关系说明：
+- **技能入口 ≠ 连接器入口**。连接器中启用 `dify-translation-mcp` 是让本 Skill 能调用翻译工具；技能入口才是选用本 Skill 的地方。
+- 本 Skill 是唯一保留的翻译类 Skill，绑定唯一的翻译 MCP `dify-translation-mcp`。
+
+## 何时使用
+
+- 翻译一份 docx/xlsx/pptx/txt/md 文档；
+- 翻译一份 PDF 文档（译文以 DOCX 交付）；
+- 把文档做成中英双语对照（原文+译文同页/同格）；
+- 翻译 DITA / XLIFF / imeCMS 包（含 .dita/.ditamap/.xml/.json/.xlf/.xliff），输出完整译文包供回传；
+- 明确要求"用 dify-translation-mcp 翻译"。
+
+## 核心驱动提示词（务必原样使用）
+
+```
+你是专业技术文档翻译引擎，将用户输入的源语言技术文档翻译为目标语言。默认中译英；若用户输入中明确写了目标语言（如"译为日文""translate to German"），则按指定语言。只输出译文，不输出解释、注释或原文。
+```
+
+**这是本 Skill 的灵魂**：每次调用 MCP 都必须把这段放在 `query` 最前面，用 `\n\n---\n\n` 与待译文本分隔。
+
+> ⚠️ 最大的坑（实测）：`query` 只放裸文本、不带这段提示词 → Dify 应用走**审核模式**，返回 `[语言质量]/[内容准确性]` 或"未发现问题"，**不是译文**。带上提示词前缀才是纯译文。中译英、英译中、译为日文、pairs JSON 全部实测通过。
+
+## MCP 工具
+
+- 工具全名：`mcp__dify-translation-mcp__技术文档AI翻译测试`
+- 参数：`{"query": string}`（必填）
+- 调用：`ToolSearch`（关键词 `dify` / `技术文档AI翻译测试`）定位 → `DeferExecuteTool` 传 `{"query": "..."}`。
+- 配置：`~/.workbuddy/mcp.json` 中 `dify-translation-mcp` 需已启用。
+- 详细接线、三种 query 模板、验证记录见 `references/prompt-and-wiring.md`。
+
+## 工作流
+
+### 步骤 1：提取段落
+
+```bash
+python scripts/extract_segments.py <源文件> -o segments.json
+```
+
+输出：`{"source_file": "...", "segments": ["段落1", "段落2", ...]}`。支持 docx / xlsx / pptx / txt / md。依赖 `python-docx`、`openpyxl`（缺失先 `pip install python-docx openpyxl`）；PPTX 走 zip/XML 无需 python-pptx。
+
+### 步骤 2：逐段翻译
+
+对 `segments.json` 里的每一段，用下面的 query 调 MCP：
+
+```
+<核心驱动提示词>
+
+---
+
+<该段文本>
+```
+
+- 指定目标语言时，在分隔符后加一句"请将以下内容译为<目标语言>："。
+- 要双语文件时，用 pairs JSON 模板（见 `references/prompt-and-wiring.md` 第 4 节 C），让 MCP 一次返回 `{"pairs":[{"source","target"},...]}`；source 逐字照抄、target 只放译文、段落数一致。
+
+### 步骤 3：组装输出
+
+> **⭐ 输出格式与原文件保持一致**（文本翻译场景通用规则）：`docx → docx`、`xlsx → xlsx`、`pptx → pptx`、`txt → txt`、`md → md`。纯译文与双语对照都要沿用原文件类型，并保留原有的段落/单元格结构、合并单元格、样式与排版；**不要**把 xlsx/docx 之类另存为 txt/md，也不要用空白新文档丢失原格式。
+
+- **纯译文**：以原文件为模板，把可译文本逐个替换为对应译文（docx 用 python-docx 原位替换 run 文本、xlsx 用 openpyxl 原位替换单元格值、pptx 在 XML/zip 层原位替换 `<a:t>`、txt/md 按顺序写回），保留格式与位置；输出扩展名与原文件相同。
+- **双语对照**：把 MCP 返回的 pairs 连同 `order` 写成 JSON，交给脚本：
+
+```bash
+python scripts/bilingual_export.py <源文件> pairs.json --order source --lang en -o <输出文件>
+```
+
+脚本支持 `{"order":"source","pairs":[...]}` 对象格式；`--lang` 用于 DOCX 编号本地化；输出 docx/xlsx/pptx 保留原格式与位置。
+
+### 场景 C：PDF 文档翻译（输出 DOCX）
+
+1. **提取文本**：用 `workbuddy-pdf` 技能读取 PDF 内容，输出到临时工作目录：
+
+```bash
+sh "<workbuddy-pdf>/scripts/run.sh" "<源文件>.pdf" "<workdir>/content.md" -f md -q
+```
+- 检查退出码与日志，逐页留意正文过少/乱码/缺失表格；必要时用 `-f md-plain` 或 `-f txt` 交叉核对，扫描页需 OCR 引擎。
+- 按页/段落整理待译文本，保留原有编号（如 `1.` `2.`）。
+
+2. **翻译**：用核心驱动提示词 + pairs JSON 模板（见 `references/prompt-and-wiring.md` 第 4 节 C）调用 MCP，一次取回 `{"pairs":[...]}`；若 MCP 返回代码块围栏，去掉围栏再解析 JSON。
+
+3. **组装 DOCX**（唯一输出格式，不生成 PDF）：
+- **纯译文**：`python-docx` 新建文档，按原文顺序逐段写入译文，保留 `1.` `2.` 等编号。
+- **双语对照**：每个段落写「原文 + 换行 + 译文」，开启自动换行。
+- 命名：`<源文件名>_en-US.docx`（纯译文）或 `<源文件名>_原文-译文.docx`（双语）。
+- 校验：段落数与源文件一致、无中文残留（纯译文）。
+
+### 场景 B：DITA / XLIFF / imeCMS 包翻译
+
+用同一个 MCP 翻译回调（带核心驱动提示词），把两个脚本串联。imeCMS 包通常 dita 与 xlf 混在一个 zip 里，两脚本互补处理各自成员。
+
+**B1. 构造翻译回调**（两个脚本共用）：
+
+```python
+import sys; sys.path.insert(0, "<skill>/scripts")
+import dita_package as dp, xliff_package as xp
+PROMPT = "你是专业技术文档翻译引擎，将用户输入的源语言技术文档翻译为目标语言。默认中译英；若用户输入中明确写了目标语言（如\"译为日文\"\"translate to German\"），则按指定语言。只输出译文，不输出解释、注释或原文。"
+def translate(text):
+    return call_mcp(PROMPT + "\n\n---\n\n" + text)  # DeferExecuteTool 调 MCP
+```
+
+**B2. 串联翻译并校验**：
+
+```python
+src = open("imecms_full.zip", "rb").read()
+r1 = dp.finalize_package(src, translate, source_bytes=src, verify=True)   # dita/xml/json
+r2 = xp.finalize(r1["package"], translate, source_bytes=r1["package"], verify=True)  # xlf/xliff
+open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
+```
+
+- 单文件 xlf 用 `xp.apply_translations(bytes, translate)`；单 DITA 包用 `dp.finalize_package`。
+- 行内标签 `[[T0]]…[[/T0]] / [[S0]]` 必须在回调中逐字保留（MCP 实测可保留）。
+- 已有非空 `<target>` 不会被覆盖（保护人工译文、可重跑）。
+- 每步检查 `verified` / `failures`；回传平台不在本 Skill 范围。
+- 完整细节、API 签名、配置、实测记录见 `references/dita-xlf-reference.md`。
+
+## 关键约束
+
+- **每次调用都带核心驱动提示词前缀**（否则走审核模式，这是最常见的错误）。
+- 待译段落要与提取结果逐字一致，否则 `bilingual_export.py` 无法匹配 source→target。
+- 不要求 LLM 直接输出双语正文；双语排版交给脚本。
+- **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
+- 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
+- 数字、型号、单位、URL、产品名、占位符原样保留（详见 `references/prompt-and-wiring.md` 与同目录相关知识库）。
+- 结构化包场景：行内标签占位符逐字保留；已有 target/人工译文不覆盖；每步 verify 通过后输出。
+
+## Resources
+
+- `references/prompt-and-wiring.md`：核心提示词、MCP 工具、三种 query 模板、实测验证表、配置与降级。
+- `references/dita-xlf-reference.md`：DITA/XLIFF/imeCMS 包翻译 API、回调、配置、串联流程与实测记录。
+- `scripts/extract_segments.py`：文档 → 段落 JSON。
+- `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx。
+- `scripts/dita_package.py`：DITA/imeCMS 包纯函数服务。
+- `scripts/xliff_package.py`：XLIFF 1.2/2.0 纯函数服务（行内标签安全、target 回填、zip 校验）。
+- `scripts/dita_package_config.json`：DITA 字段映射默认配置。
