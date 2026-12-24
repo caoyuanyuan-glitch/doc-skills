@@ -9,7 +9,7 @@
 | 目录 | 内容 | 状态 |
 |---|---|---|
 | `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.9） |
-| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.5） |
+| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.6） |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
 
@@ -90,9 +90,9 @@ cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 
 > 私有配置 `config.md`、反馈日志 `feedback/LOG.md`、MCP 直连调用脚本均不含在本仓库中。
 
-### ai-translation / document-translation（v1.0.5）
+### ai-translation / document-translation（v1.0.6）
 
-调用 dify-translation-mcp 翻译普通文档（docx/xlsx/pptx/txt/md）、PDF 与 DITA/XLIFF/imeCMS 结构化包，按工作区约定从 `Source/` 读取原文件、把译文写入 `Target/`、把 md 可视化统计报告与统计 JSON 写入 `TransStatics/`（总字数、TM 匹配、文档内重复、同批次跨文档重复、AI 翻译净额及百分比；多文档先总计再分文档统计；TM 维护人可用 `scripts/stat_aggregate.py` 做人工汇总，服务端接入约定见 `references/stats-reporting.md`）。术语与翻译记忆库由 Dify 知识库统一维护，使用者无需配置本地词库。
+调用 dify-translation-mcp 翻译普通文档（docx/xlsx/pptx/txt/md）、PDF 与 DITA/XLIFF/imeCMS 结构化包，按工作区约定从 `Source/` 读取原文件、把译文写入 `Target/`、把 HTML 可视化统计报告（表格 + 图表）与统计 JSON 写入 `TransStatics/`（总字数、TM 匹配、文档内重复、同批次跨文档重复、AI 翻译净额及百分比；多文档先总计再分文档统计；TM 维护人可用 `scripts/stat_aggregate.py` 做人工汇总，服务端接入约定见 `references/stats-reporting.md`）。术语与翻译记忆库由 Dify 知识库统一维护，使用者无需配置本地词库。
 
 - 安装与使用：见 `ai-translation/document-translation/安装说明.md`
 - 工作流与约束：见 `ai-translation/document-translation/SKILL.md`

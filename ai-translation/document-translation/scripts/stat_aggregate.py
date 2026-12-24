@@ -2,11 +2,12 @@
 """翻译统计人工汇总脚本（供 TM 维护人使用）。
 
 把多位使用者各自生成的 `*_统计.json`（由 trans_statics.py 自动产出）汇总成一份
-Markdown 汇总报告，包含总计、按提交者/批次、按文档三个层级的字数与占比。
+HTML 汇总报告（正规表格 + 看板卡片 + 条形图 + SVG 饼图），包含总计、按提交者/批次、
+按文档三个层级的字数与占比。
 
 用法：
-  python scripts/stat_aggregate.py <统计JSON或目录> [...] -o <汇总报告.md>
-  python scripts/stat_aggregate.py "D:/收集目录" -o "D:/汇总/翻译统计汇总.md" --out-json "D:/汇总/汇总.json"
+  python scripts/stat_aggregate.py <统计JSON或目录> [...] -o <汇总报告.html>
+  python scripts/stat_aggregate.py "D:/收集目录" -o "D:/汇总/翻译统计汇总.html" --out-json "D:/汇总/汇总.json"
 
 说明：
   - 输入目录会递归查找 `*_统计.json`；同一文件只计入一次。
@@ -22,13 +23,11 @@ import json
 import os
 import sys
 
-CATEGORIES = ("tm", "intra", "cross", "ai")
-LABELS = {
-    "tm": "TM 匹配",
-    "intra": "文档内重复",
-    "cross": "跨文档重复",
-    "ai": "AI 翻译（净）",
-}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stat_html as sh
+
+CATEGORIES = sh.CATEGORIES
+LABELS = sh.LABELS
 
 
 def empty_stats() -> dict:
@@ -49,27 +48,6 @@ def finalize(s: dict) -> dict:
         s[c + "_pct"] = (s[c] / s["total"] * 100) if s["total"] else 0.0
     s["non_tm_pct"] = (s["non_tm"] / s["total"] * 100) if s["total"] else 0.0
     return s
-
-
-def fmt(n: int) -> str:
-    return f"{n:,}"
-
-
-def pad_label(text: str, width: int = 14) -> str:
-    used = sum(2 if ord(ch) > 127 else 1 for ch in text)
-    return text + " " * max(1, width - used)
-
-
-def bar(pct: float, width: int = 20) -> str:
-    filled = int(round(pct / 100 * width))
-    return "█" * filled + "░" * (width - filled)
-
-
-def bars_of(s: dict) -> list[str]:
-    return [
-        f"{pad_label(LABELS[c])}{bar(s[c + '_pct'])} {s[c + '_pct']:.1f}%  ({fmt(s[c])} 字)"
-        for c in CATEGORIES
-    ]
 
 
 def collect_json(paths: list[str]) -> list[dict]:
@@ -104,7 +82,6 @@ def build_report(records: list[dict], now: datetime.datetime) -> tuple[str, dict
     overall = empty_stats()
     by_submitter = {}
     doc_rows = []
-    batch_rows = []
 
     for r in records:
         sub = str(r.get("submitter") or "未署名")
@@ -131,73 +108,79 @@ def build_report(records: list[dict], now: datetime.datetime) -> tuple[str, dict
     for row in doc_rows:
         finalize(row[3])
     batch_rows = sorted(by_submitter.values(), key=lambda x: (x["submitter"], x["batch_id"]))
-
     submitters = sorted({v["submitter"] for v in by_submitter.values()})
-    lines = [
-        "# 翻译统计汇总报告（人工汇总）",
-        "",
-        f"> 汇总时间：{now:%Y-%m-%d %H:%M:%S}　|　统计批次：{len(records)}　|　提交者：{len(submitters)} 位　|　文档数：{len(doc_rows)}",
-        "> 汇总口径：合并各使用者 `TransStatics/*_统计.json`；四类互斥（TM 匹配 > 文档内重复 > 跨文档重复 > AI 翻译净额），"
+
+    meta = [
+        f"汇总时间：{now:%Y-%m-%d %H:%M:%S}　|　统计批次：{len(records)}　|　提交者：{len(submitters)} 位　|　文档数：{len(doc_rows)}",
+        "汇总口径：合并各使用者 TransStatics/*_统计.json；四类互斥（TM 匹配 > 文档内重复 > 跨文档重复 > AI 翻译净额），"
         "字数按源文本计，重复仅在同一使用者的同一批次内判定，不跨批次、不跨使用者。",
-        "",
-        "---",
-        "",
-        "## 一、汇总总览",
-        "",
-        "> 数据看板：总字数 **{total} 字**　|　TM 匹配 **{tm} 字（{tm_pct:.1f}%）**"
-        "　|　文档内重复 **{intra} 字（{intra_pct:.1f}%）**"
-        "　|　跨文档重复 **{cross} 字（{cross_pct:.1f}%）**"
-        "　|　AI 翻译（净） **{ai} 字（{ai_pct:.1f}%）**".format(
-            total=fmt(overall["total"]),
-            tm=fmt(overall["tm"]), tm_pct=overall["tm_pct"],
-            intra=fmt(overall["intra"]), intra_pct=overall["intra_pct"],
-            cross=fmt(overall["cross"]), cross_pct=overall["cross_pct"],
-            ai=fmt(overall["ai"]), ai_pct=overall["ai_pct"],
-        ),
-        "",
-        "| 总字数 | TM 匹配字数 | 文档内重复字数 | 跨文档重复字数 | AI 翻译字数（净） | TM 占比 | 文档内重复占比 | 跨文档重复占比 | AI 翻译占比 |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
-        f"| {fmt(overall['total'])} 字 | {fmt(overall['tm'])} 字 | {fmt(overall['intra'])} 字 | "
-        f"{fmt(overall['cross'])} 字 | {fmt(overall['ai'])} 字 | "
-        f"{overall['tm_pct']:.1f}% | {overall['intra_pct']:.1f}% | "
-        f"{overall['cross_pct']:.1f}% | {overall['ai_pct']:.1f}% |",
-        "",
-        f"> 两分法对照：TM 匹配 **{fmt(overall['tm'])} 字（{overall['tm_pct']:.1f}%）**；"
-        f"非 TM **{fmt(overall['non_tm'])} 字（{overall['non_tm_pct']:.1f}%）**。",
-        "",
-        "```text",
-        *bars_of(overall),
-        "```",
-        "",
-        "```mermaid",
-        "pie showData",
-        "    title 汇总字数构成：TM 匹配 / 文档内重复 / 跨文档重复 / AI 翻译",
     ]
-    for c in CATEGORIES:
-        if overall[c] > 0:
-            lines.append(f'    "{LABELS[c]}" : {overall[c]}')
-    lines += ["```", "", "---", "", "## 二、按提交者 / 批次统计", "",
-              "| 提交者 | 批次 | 生成时间 | 文档数 | 总字数 | TM 匹配 | 文档内重复 | 跨文档重复 | AI 翻译（净） | TM 占比 | 重复占比合计 | AI 占比 |",
-              "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    note = (
+        f"两分法对照：TM 匹配 <b>{sh.fmt(overall['tm'])} 字（{overall['tm_pct']:.1f}%）</b>；"
+        f"非 TM <b>{sh.fmt(overall['non_tm'])} 字（{overall['non_tm_pct']:.1f}%）</b>。"
+    )
+    body = [
+        '<div class="card">',
+        "<h2>一、汇总总览</h2>",
+        sh.kpi_cards(overall),
+        sh.overview_table(overall),
+        sh.charts_block(overall),
+        "</div>",
+    ]
+
+    batch_head = (
+        "<th>提交者</th><th>批次</th><th>生成时间</th><th class=\"num\">文档数</th><th class=\"num\">总字数</th>"
+        + "".join(f'<th class="num"><span class="tag" style="background:{sh.COLORS[c]}"></span>{sh.LABELS[c]}</th>' for c in CATEGORIES)
+        + '<th class="num">重复占比合计</th>'
+    )
+    batch_trs = []
     for v in batch_rows:
         s = v["stats"]
-        dup_pct = s["intra_pct"] + s["cross_pct"]
-        lines.append(
-            f"| {v['submitter']} | `{v['batch_id']}` | {v['generated_at']} | {v['document_count']} | "
-            f"{fmt(s['total'])} 字 | {fmt(s['tm'])} 字 | {fmt(s['intra'])} 字 | {fmt(s['cross'])} 字 | "
-            f"{fmt(s['ai'])} 字 | {s['tm_pct']:.1f}% | {dup_pct:.1f}% | {s['ai_pct']:.1f}% |"
-        )
-    lines += ["", "---", "", "## 三、按文档明细", "",
-              "| 提交者 | 批次 | 文档 | 总字数 | TM 匹配 | 文档内重复 | 跨文档重复 | AI 翻译（净） | TM 占比 | 文档内重复占比 | 跨文档重复占比 | AI 占比 |",
-              "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        tds = [
+            f'<td>{sh.esc(v["submitter"])}</td>',
+            f'<td><code>{sh.esc(v["batch_id"])}</code></td>',
+            f'<td>{sh.esc(v["generated_at"])}</td>',
+            f'<td class="num">{v["document_count"]}</td>',
+            f'<td class="num">{sh.fmt(s["total"])}</td>',
+        ]
+        for c in CATEGORIES:
+            tds.append(f'<td class="num">{sh.fmt(s[c])}（{s[c + "_pct"]:.1f}%）</td>')
+        tds.append(f'<td class="num">{s["intra_pct"] + s["cross_pct"]:.1f}%</td>')
+        batch_trs.append("<tr>" + "".join(tds) + "</tr>")
+    body += [
+        '<div class="card">',
+        "<h2>二、按提交者 / 批次统计</h2>",
+        '<div class="scroll"><table><thead><tr>' + batch_head + '</tr></thead><tbody>' + "".join(batch_trs) + "</tbody></table></div>",
+        "</div>",
+    ]
+
+    doc_head = (
+        "<th>提交者</th><th>批次</th><th>文档</th><th class=\"num\">总字数</th>"
+        + "".join(f'<th class="num"><span class="tag" style="background:{sh.COLORS[c]}"></span>{sh.LABELS[c]}</th>' for c in CATEGORIES)
+        + "".join(f'<th class="num">{sh.LABELS[c]}占比</th>' for c in CATEGORIES)
+    )
+    doc_trs = []
     for sub, batch, doc, s in doc_rows:
-        lines.append(
-            f"| {sub} | `{batch}` | {doc} | {fmt(s['total'])} 字 | {fmt(s['tm'])} 字 | "
-            f"{fmt(s['intra'])} 字 | {fmt(s['cross'])} 字 | {fmt(s['ai'])} 字 | "
-            f"{s['tm_pct']:.1f}% | {s['intra_pct']:.1f}% | {s['cross_pct']:.1f}% | {s['ai_pct']:.1f}% |"
-        )
-    lines += ["", "---", "",
-              "> 本报告由 document-translation 的人工汇总脚本生成；TM 匹配口径由 Dify 知识库维护。", ""]
+        tds = [
+            f'<td>{sh.esc(sub)}</td>',
+            f'<td><code>{sh.esc(batch)}</code></td>',
+            f'<td>{sh.esc(doc)}</td>',
+            f'<td class="num">{sh.fmt(s["total"])}</td>',
+        ]
+        for c in CATEGORIES:
+            tds.append(f'<td class="num">{sh.fmt(s[c])}</td>')
+        for c in CATEGORIES:
+            tds.append(f'<td class="num">{s[c + "_pct"]:.1f}%</td>')
+        doc_trs.append("<tr>" + "".join(tds) + "</tr>")
+    body += [
+        '<div class="card">',
+        "<h2>三、按文档明细</h2>",
+        '<div class="scroll"><table><thead><tr>' + doc_head + '</tr></thead><tbody>' + "".join(doc_trs) + "</tbody></table></div>",
+        "</div>",
+    ]
+
+    footer = "本报告由 document-translation 的人工汇总脚本生成；TM 匹配口径由 Dify 知识库维护。"
+    report = sh.render_page("翻译统计汇总报告（人工汇总）", meta, note, "\n".join(body), footer)
 
     payload = {
         "schema": "document-translation.stats-aggregate/v1",
@@ -212,13 +195,13 @@ def build_report(records: list[dict], now: datetime.datetime) -> tuple[str, dict
         "documents": [{"submitter": sub, "batch_id": batch, "document": doc, "stats": s}
                       for sub, batch, doc, s in doc_rows],
     }
-    return "\n".join(lines), payload
+    return report, payload
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="合并多份翻译统计 JSON 生成汇总报告")
+    ap = argparse.ArgumentParser(description="合并多份翻译统计 JSON 生成 HTML 汇总报告")
     ap.add_argument("inputs", nargs="+", help="*_统计.json 文件或包含它的目录")
-    ap.add_argument("-o", "--output", required=True, help="汇总 Markdown 输出路径")
+    ap.add_argument("-o", "--output", required=True, help="汇总 HTML 输出路径")
     ap.add_argument("--out-json", default="", help="汇总 JSON 输出路径（可选）")
     args = ap.parse_args(argv)
 
