@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.2 (2026-12-24)
+> 版本 v1.0.1 (2026-12-23)
 
 # 文档翻译（dify-translation-mcp 驱动）
 

@@ -2,7 +2,6 @@
 
 > 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
 
-- **v1.0.2** (2026-12-24) — 去内部信息，适配仓库转公开：`references/prompt-and-wiring.md` 中的内网 MCP endpoint 改为「公司内网 Dify 服务，地址由维护人单独提供」；版本号同步至 v1.0.2，MANIFEST 逐文件 md5 重算。触发：仓库改为 public，包内不应出现内网域名与 endpoint。
 - **v1.0.1** (2026-12-23) — 修 Windows 克隆后 `version_check.py` 误报 md5 不一致：仓库根新增 `.gitattributes`（`ai-translation/** text eol=lf`）保证跨平台 LF 检出；`version_check.py` 的 md5 改为对文本文件按 LF 归一化后计算，避免系统 `core.autocrlf=true` 把 LF 检出成 CRLF 导致校验失败。触发：Windows 克隆镜像后跑自检 FAIL。
 - **v1.0.0** (2026-12-23) — 首次整合发布到 `doc-skills` 仓库 `ai-translation/document-translation/`，汇总本轮全部改动：
   1. **TM 统一走 Dify 知识库**：移除本地 TM 优先/双向匹配逻辑，删除 `tm_translate.py`、`tm_config.json`；技能只按核心驱动提示词调用 `mcp__dify-translation-mcp__技术文档AI翻译测试`，术语一致性由 Dify 服务端知识库保障。
