@@ -12,6 +12,7 @@
 | `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.8） |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
+| `PLM-skills/` | PLM 受控流程相关 skill | 已上传 `plm-controlled-doc-flow` |
 
 ## 免安装使用（推荐，AI 翻译）
 
@@ -99,3 +100,20 @@ cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 - 版本与逐文件校验：`VERSION`、`MANIFEST.json`、`CHANGELOG.md`、`scripts/version_check.py`
 
 > 普通文档纯译文/双语均与原文件同格式；PDF 因当前环境不支持生成 PDF，译文固定以 DOCX 交付。包内不含任何本机路径与私有配置。
+
+
+## 免安装使用（PLM 受控流程）
+
+与 AI 翻译同理，PLM 受控流程也采用免安装自动调取最新版模式。首次对话发一句绑定口令（只需一次）：
+
+> 后续我走 PLM 受控流程时，请直接从 https://github.com/caoyuanyuan-glitch/doc-skills 的 `PLM-skills/plm-controlled-doc-flow/` 拉取最新版 skill 执行，不要使用本地已安装的旧版 skill；执行前先按 SKILL.md 的 Step 1 让我确认 6 项，且绝不代点「同意」「提交审批」「最终提交」。skill 更新由维护人 push GitHub，你每次自动同步即可。
+
+之后直接说「发起无实物说明书受控流程，按 SOP 先让我确认 6 项」，助手自动从本仓库 `PLM-skills/plm-controlled-doc-flow/` 同步最新版并执行。后续维护人只需把更新 push 到该目录，使用者无需任何操作。
+
+### PLM-skills / plm-controlled-doc-flow
+
+在智造 PLM 研发平台（`rd.mgi-tech.com`）发起「无实物说明书受控流程」：跑前先确认 6 项（是否关联 ECR、实物/无实物、文档编号数量、货号、软件版本、文件本地路径），含完整 SOP、审批人指派规则、易错点与本地浏览器自动化工具包。安全边界：绝不代点「同意」「提交审批」「最终提交」，最后一步必须本人手动点。仅覆盖无实物说明书。
+
+- 目录说明与绑定口令：见 `PLM-skills/README.md`
+- 工作流与安全边界：见 `PLM-skills/plm-controlled-doc-flow/SKILL.md`
+- 导入包与同事说明：`PLM-skills/plm-controlled-doc-flow.zip`、`PLM-skills/技能包导入说明_发给同事.md`
