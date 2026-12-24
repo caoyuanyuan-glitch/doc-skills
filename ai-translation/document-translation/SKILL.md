@@ -1,10 +1,10 @@
 ---
 name: document-translation
-description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该 MCP 工具自带描述为驱动提示词（"你是专业技术文档翻译引擎…只输出译文"），支持三类场景：(1) 普通文档 docx/xlsx/pptx/txt/md 提取段落、逐段翻译、组装成同格式译文或双语对照；(2) PDF 文档提取文本后翻译、输出 DOCX 纯译文或双语对照；(3) DITA / XLIFF / imeCMS 包（含 .dita/.ditamap/.xml/.json 与 .xlf/.xliff）的结构保真翻译，含标题属性、语言字段、conref 修复、XLIFF target 回填与校验。翻译完成后自动生成 Markdown 统计报告（总字数、AI 翻译字数、TM 匹配字数及百分比，含可视化图表，输出到工作区的 TransStatics 文件夹）；原文件放工作区 Source 文件夹、译文放 Target 文件夹。当用户要求翻译文档（含 PDF）、把文档做成中英双语、翻译 DITA/xlf/imeCMS 包，或提到用 dify-translation-mcp 翻译时使用本 Skill。
+description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该 MCP 工具自带描述为驱动提示词（"你是专业技术文档翻译引擎…只输出译文"），支持三类场景：(1) 普通文档 docx/xlsx/pptx/txt/md 提取段落、逐段翻译、组装成同格式译文或双语对照；(2) PDF 文档提取文本后翻译、输出 DOCX 纯译文或双语对照；(3) DITA / XLIFF / imeCMS 包（含 .dita/.ditamap/.xml/.json 与 .xlf/.xliff）的结构保真翻译，含标题属性、语言字段、conref 修复、XLIFF target 回填与校验。翻译完成后自动生成 Markdown 统计报告与统计 JSON（总字数、TM 匹配、文档内重复、同批次跨文档重复、AI 翻译净额及百分比，含可视化图表，输出到工作区 TransStatics 文件夹；支持多份统计人工汇总）；原文件放工作区 Source 文件夹、译文放 Target 文件夹。当用户要求翻译文档（含 PDF）、把文档做成中英双语、翻译 DITA/xlf/imeCMS 包，或提到用 dify-translation-mcp 翻译时使用本 Skill。
 agent_created: true
 ---
 
-> 版本 v1.0.4 (2026-12-24)
+> 版本 v1.0.5 (2026-12-24)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -156,7 +156,7 @@ python scripts/bilingual_export.py <源文件> pairs.json --order source --lang 
 每次文本或文档翻译完成后，把带 `tm_match` 的 pairs 保存为 JSON，并调用统计脚本生成 md 报告：
 
 ```bash
-python scripts/trans_statics.py <pairs.json> --workspace-dir "<工作区根目录>"
+python scripts/trans_statics.py <pairs.json> --workspace-dir "<工作区根目录>" --submitter "<提交者标识>"
 # 或：--source-dir "<工作区根目录>/Source"（自动推导同级 TransStatics）
 ```
 
@@ -164,14 +164,21 @@ python scripts/trans_statics.py <pairs.json> --workspace-dir "<工作区根目�
   - 单文档：`{"document":"文件名.docx","pairs":[{"source":"原文","target":"译文","tm_match":true}, ...]}`
   - 多文档：`{"documents":[{"document":"A.docx","pairs":[...]},{"document":"B.pdf","pairs":[...]}]}`
   - 纯 pairs 数组：`[{"source":...,"target":...,"tm_match":...}, ...]`（可用 `--name` 指定报告名）
-- **输出位置**：`<工作区根目录>/TransStatics/`（即 `Source/` 的同级目录；不存在则自动创建）。也可传 `--stat-dir` 直接指定目录。
+- **输出位置**：`<工作区根目录>/TransStatics/`（即 `Source/` 的同级目录；不存在则自动创建）。也可传 `--stat-dir` 直接指定目录。每次生成两份文件：
+  - `<报告名>.md`：可视化统计报告（数据看板摘要 + 统计表 + 文本条形图 + Mermaid 饼图）；
+  - `<报告名>_统计.json`：机器可读统计结果（`document-translation.stats/v1`），供 TM 维护人人工汇总或未来服务端上报。
   - 单文档命名：`<源文件名>_统计报告.md`；纯文本/无文档名时用 `--name` 指定或按时间戳命名。
   - 多文档命名：`批量翻译统计报告_<YYYYMMDD_HHMMSS>.md`。
-- **报告内容**（Markdown 看板样式：数据看板摘要 + 统计表 + 文本条形图 + Mermaid 饼图）：
-  1. 单次翻译**总字数、AI 翻译字数、TM 匹配字数**；
-  2. **AI 翻译占比、TM 匹配占比**（百分比，保留 1 位小数）；
-  3. 多文档时：**先总计所有文档**的总字数 / AI 翻译字数 / TM 匹配字数及两项百分比，**再按文档分别统计**单文档的 AI 翻译字数、TM 匹配字数及百分比与图示。
-- **统计口径**：按**源文本**计字数，CJK 字符逐字计 1，连续英文单词/数字串计 1，空白与标点不计；`tm_match=true` 的段落字数计入「TM 匹配字数」，其余计入「AI 翻译字数」。`tm_match` 由 Dify 侧在翻译时标注（100% 记忆库命中），属于知识库语义命中口径；若某段未返回该字段，按 `false`（AI 翻译）处理。
+- **统计口径**（四类互斥，合计 = 总字数；优先级 `TM 匹配 > 文档内重复 > 跨文档重复 > AI 翻译（净）`）：
+  - 按**源文本**计字数，CJK 字符逐字计 1，连续英文单词/数字串计 1，空白与标点不计；
+  - **TM 匹配字数**：`tm_match=true` 的段落字数（Dify 侧标注的 100% 知识库记忆库命中；未返回该字段按 `false` 处理）；
+  - **文档内重复字数**：非 TM 段落中，source 规范化后与本文更早段落完全相同的重复出现部分（首次不计，后续每次计）；
+  - **跨文档重复字数**：非 TM、非文档内重复的段落中，source 规范化后与同批次其他文档完全相同的重复出现部分（以首次出现的文档为准）；
+  - **AI 翻译字数（净）**：其余段落字数；另附「两分法对照」：TM 匹配 vs 非 TM（AI 翻译 + 两类重复）。
+- **报告内容**：
+  1. 单次翻译**总字数、TM 匹配字数、文档内重复字数、跨文档重复字数、AI 翻译字数（净）及各自百分比**；
+  2. 多文档时：**先总计所有文档**，**再按文档分别统计**各文档的四类字数、百分比与图示。
+- **重复判定边界**：规范化为去首尾空白 + 折叠连续空白、区分大小写；仅基于源文本、仅在同一使用者的同一批次内判定，不跨批次、不跨使用者。
 - 双语文件和统计报告**共用同一份带 `tm_match` 的 pairs JSON**，无需重复调用 MCP。
 
 ### 场景 C：PDF 文档翻译（输出 DOCX）
@@ -229,7 +236,8 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
 - **工作区三目录**：原文件取 `Source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；三者同级，路径由运行时推导，不写死在技能包内。
-- **每次翻译默认生成统计报告**：带 `tm_match` 的 pairs JSON → `scripts/trans_statics.py` → `<工作区根>/TransStatics/*.md`，多文档先总计再分文档统计；用户明确不需要时可跳过。
+- **每次翻译默认生成统计报告与统计 JSON**：带 `tm_match` 的 pairs JSON → `scripts/trans_statics.py` → `<工作区根>/TransStatics/*.md` 与 `*_统计.json`，四类互斥统计（TM / 文档内重复 / 跨文档重复 / AI 净额），多文档先总计再分文档统计；用户明确不需要时可跳过。
+- **跨使用者数据边界**：助手只能统计本会话本次翻译，无法获取其他使用者的翻译或匹配数据；跨使用者汇总需由 TM 维护人用 `scripts/stat_aggregate.py` 做人工汇总，或由维护方建设服务端统计（见 `references/stats-reporting.md`）。公开包不内置内网地址、不自动外发数据。
 - 数字、型号、单位、URL、产品名、占位符原样保留（详见 `references/prompt-and-wiring.md` 与同目录相关知识库）。
 - 结构化包场景：行内标签占位符逐字保留；已有 target/人工译文不覆盖；每步 verify 通过后输出。
 
@@ -239,7 +247,9 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - `references/dita-xlf-reference.md`：DITA/XLIFF/imeCMS 包翻译 API、回调、配置、串联流程与实测记录。
 - `scripts/extract_segments.py`：文档 → 段落 JSON。
 - `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx。
-- `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → `TransStatics/*.md` 统计报告（含可视化图表）。
+- `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → `TransStatics/*.md` 统计报告 + `*_统计.json`（含 TM / 文档内重复 / 跨文档重复 / AI 净额与可视化图表）。
+- `scripts/stat_aggregate.py`：TM 维护人把多份 `*_统计.json` 合并成汇总报告（人工汇总）。
+- `references/stats-reporting.md`：统计口径、人工汇总流程与服务端统计接入约定（不含内网地址）。
 - `scripts/dita_package.py`：DITA/imeCMS 包纯函数服务。
 - `scripts/xliff_package.py`：XLIFF 1.2/2.0 纯函数服务（行内标签安全、target 回填、zip 校验）。
 - `scripts/dita_package_config.json`：DITA 字段映射默认配置。
