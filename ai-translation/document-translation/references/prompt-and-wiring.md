@@ -64,7 +64,7 @@ source 逐字照抄原文，target 只放译文；保持段落数量与顺序；
 
 ## 5. 配置与依赖
 
-- 配置：`~/.workbuddy/mcp.json` 中 `dify-translation-mcp`（https://dify.mgi-tech.com/mcp/server/8L1npHzhJQl62BFm/mcp），需已启用。
+- 配置：`~/.workbuddy/mcp.json` 中 `dify-translation-mcp`，endpoint 指向公司内网 Dify 服务（地址由维护人单独提供，不入库），需已启用。
 - 知识库与 TM：由 Dify 应用侧统一维护，技能**不写死**具体知识库名称、TM 文件或数量。每次调用 MCP 时，由 Dify 侧按当前知识库内容自动检索匹配；知识库内容（含 TM 文件）由维护人逐步补充，技能无需改动。
 - 本地脚本依赖：`python-docx`、`openpyxl`（`pip install python-docx openpyxl`）；PPTX 用标准库 zip/XML，无需 python-pptx。
 

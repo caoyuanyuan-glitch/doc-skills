@@ -9,7 +9,7 @@
 | 目录 | 内容 | 状态 |
 |---|---|---|
 | `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.9） |
-| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.1） |
+| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.2） |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
 
@@ -25,7 +25,7 @@
 3. 助手自动从本仓库 `ai-translation/document-translation/` 同步最新版 skill 并执行翻译，输出译文；
 4. 后续专人只需把 skill 更新 push 到本仓库，所有使用者下次对话自动用上新版，无需任何操作。
 
-> 使用前提：① 本仓库为公开仓库，无需申请权限即可访问；② 需在公司内网/VPN 环境，以便访问公司内网 Dify 服务。
+> 使用前提：① 本仓库为公开仓库，无需申请 GitHub 权限；② 需在公司内网/VPN，且已在 WorkBuddy 配置 `dify-translation-mcp` 连接器（连接地址由维护人单独提供，公开仓库不入库）；③ 术语与翻译记忆库由维护人在 Dify 知识库统一维护，不在本仓库。
 
 ## 如何安装到 WorkBuddy（需要本地安装时）
 
@@ -90,7 +90,7 @@ cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 
 > 私有配置 `config.md`、反馈日志 `feedback/LOG.md`、MCP 直连调用脚本均不含在本仓库中。
 
-### ai-translation / document-translation（v1.0.1）
+### ai-translation / document-translation（v1.0.2）
 
 调用 dify-translation-mcp 翻译普通文档（docx/xlsx/pptx/txt/md）、PDF 与 DITA/XLIFF/imeCMS 结构化包，输出纯译文、双语对照或完整译文包。术语与翻译记忆库由 Dify 知识库统一维护，使用者无需配置本地词库。
 
