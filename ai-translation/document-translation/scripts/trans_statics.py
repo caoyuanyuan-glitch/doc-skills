@@ -34,6 +34,7 @@
   python scripts/trans_statics.py pairs.json --source-dir "D:/翻译工作区/Source"
   python scripts/trans_statics.py batch.json --stat-dir "D:/翻译工作区/TransStatics" --name "DHF清单统计"
   python scripts/trans_statics.py batch.json --workspace-dir "D:/翻译工作区" --submitter "张三"
+  python scripts/trans_statics.py --init-workspace "D:/docs/原文件.docx"
 """
 from __future__ import annotations
 
@@ -255,17 +256,49 @@ def resolve_stat_dir(workspace_dir="", source_dir="", stat_dir="", input_path=""
     return os.path.join(base_dir, "TransStatics")
 
 
+def ensure_workspace(source_file_path: str, workspace_name: str = "翻译工作区") -> dict:
+    """在原文件所在目录下创建工作区：翻译工作区/{source,Target,TransStatics}。
+
+    - 传入原文件路径或其所在目录均可；不移动、不删除原文件。
+    - 大小写不敏感地复用已存在的 source/Source、Target、TransStatics 目录。
+    """
+    p = os.path.abspath(source_file_path)
+    base = p if os.path.isdir(p) else os.path.dirname(p)
+    root = os.path.join(base, workspace_name)
+    os.makedirs(root, exist_ok=True)
+    existing = {name.lower(): name for name in os.listdir(root)
+                if os.path.isdir(os.path.join(root, name))}
+    dirs = {
+        "root": root,
+        "source": os.path.join(root, existing.get("source", "source")),
+        "target": os.path.join(root, existing.get("target", "Target")),
+        "statics": os.path.join(root, existing.get("transstatics", "TransStatics")),
+    }
+    for k in ("source", "target", "statics"):
+        os.makedirs(dirs[k], exist_ok=True)
+    return dirs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="生成 HTML 翻译统计报告与统计 JSON")
-    ap.add_argument("input", help="pairs JSON 路径（含 tm_match 字段）")
-    ap.add_argument("--workspace-dir", default="", help="工作区根目录（其下 Source / Target / TransStatics 并列）")
-    ap.add_argument("--source-dir", default="", help="Source 目录（自动推导同级 TransStatics）；兼容旧用法")
+    ap.add_argument("input", nargs="?", default="", help="pairs JSON 路径（含 tm_match 字段）")
+    ap.add_argument("--init-workspace", default="", help="传入原文件路径或目录，创建 翻译工作区/{source,Target,TransStatics} 并打印路径")
+    ap.add_argument("--workspace-dir", default="", help="工作区根目录（其下 source / Target / TransStatics 并列）")
+    ap.add_argument("--source-dir", default="", help="source 目录（自动推导同级 TransStatics）；兼容旧用法")
     ap.add_argument("--stat-dir", default="", help="直接指定统计报告输出目录（最高优先级）")
     ap.add_argument("--name", default="", help="报告名（不含 .html）；默认按输入文件/文档名生成")
     ap.add_argument("--submitter", default="", help="提交者标识（用于人工汇总 / 服务端统计）")
     ap.add_argument("--batch-id", default="", help="批次号（用于人工汇总 / 服务端统计）")
     ap.add_argument("--stats-json", default="", help="统计 JSON 输出路径；默认与报告同目录同名 _统计.json")
     args = ap.parse_args(argv)
+
+    if args.init_workspace:
+        dirs = ensure_workspace(args.init_workspace)
+        for k in ("root", "source", "target", "statics"):
+            print("%s= %s" % (k.upper(), dirs[k]))
+        return 0
+    if not args.input:
+        ap.error("需要 pairs JSON 输入，或使用 --init-workspace <原文件路径>")
 
     try:
         docs = parse_input(args.input)

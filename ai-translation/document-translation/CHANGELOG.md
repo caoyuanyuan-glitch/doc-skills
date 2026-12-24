@@ -2,6 +2,7 @@
 
 > 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
 
+- **v1.0.7** (2026-12-24) — 明确其他使用者的目录创建逻辑：在原文件所在目录下依次创建「翻译工作区」，其下建 `source/`、`Target/`、`TransStatics/`；`trans_statics.py` 新增 `--init-workspace <原文件路径>` 与 `ensure_workspace()` 自动建目录并大小写不敏感地复用已有 `source/Source` 目录，不移动或删除原文件。`SKILL.md`、`安装说明.md`、README、两份 SOP 同步。触发：用户明确其他使用者应按此逻辑在原文件路径下建工作区。
 - **v1.0.6** (2026-12-24) — 统计报告改为 HTML 格式：新增 `scripts/stat_html.py` 渲染组件（正规 HTML `<table>` 表格、看板卡片、CSS 条形图、内联 SVG 饼图，自包含无外部依赖）；`trans_statics.py` 与 `stat_aggregate.py` 均输出 `.html`（不再输出 `|` 分隔的 md 表格），统计 JSON 结构不变。触发：用户反馈 md 表格用 `|` 间隔看不清楚，要求改成 HTML 表格。
 - **v1.0.5** (2026-12-24) — 统计维度扩展为四类互斥口径并补齐跨使用者汇总路径：`scripts/trans_statics.py` 新增「文档内重复字数」「同批次跨文档重复字数」，判定优先级 `TM 匹配 > 文档内重复 > 跨文档重复 > AI 翻译（净）`，四类合计等于总字数，并保留「TM vs 非 TM」两分法对照；每次同时输出 `*_统计.json`（`document-translation.stats/v1`，含 `--submitter` / `--batch-id`）；新增 `scripts/stat_aggregate.py` 供 TM 维护人合并多份统计 JSON 出汇总报告；新增 `references/stats-reporting.md` 说明数据边界、人工汇总流程与服务端统计接入契约（不含内网地址、不自动外发数据）。触发：用户要求补充文档内重复与同批次跨文档重复统计，并探索服务端统计或人工汇总。
 - **v1.0.4** (2026-12-24) — 修正工作区目录约定：原文件放 `Source/`、译文放同级 `Target/`、统计报告放同级 `TransStatics/`（三者并列，工作区根由使用者决定，技能不写死本机绝对路径）。`SKILL.md` 新增「工作区目录约定」节并统一译文/统计输出路径；`scripts/trans_statics.py` 新增 `--workspace-dir` 与 `--stat-dir`，`--source-dir` 指向 `Source` 时自动推导同级 `TransStatics`（保留旧用法兼容）；`安装说明.md`、仓库 `README.md` 同步。触发：用户明确统计报告路径不在原文件同路径，而在工作区 `TransStatics` 文件夹。

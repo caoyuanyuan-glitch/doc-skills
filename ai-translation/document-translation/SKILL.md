@@ -4,25 +4,29 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.6 (2026-12-24)
+> 版本 v1.0.7 (2026-12-24)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
-## ⭐ 工作区目录约定（Source / Target / TransStatics）
+## ⭐ 工作区目录约定（在原文件所在目录下建「翻译工作区」）
 
-> 工作区根目录由用户实际使用的目录决定（本包**不写死任何本机绝对路径**）。助手运行时从用户给出的 `Source` 路径推导同级 `Target` 与 `TransStatics`：
+> 本包**不写死任何本机绝对路径**。其他使用者翻译时，按原文件所在目录就地创建工作区：
 
 ```text
-<工作区根>/
-├── Source/        用户上传的待翻译原文件
-├── Target/        输出的译文（纯译文 / 双语对照 / 译文包，与原文件同格式；PDF 例外输出 DOCX）
-└── TransStatics/  输出的 HTML 统计报告（正规表格 + 看板卡片 + 条形图 + SVG 饼图）
+<原文件所在目录>/
+├── 原文件.docx / 原文件.xlsx ...
+└── 翻译工作区/
+    ├── source/        待翻译原文件（复制入内；不移动、不删除原文件）
+    ├── Target/        输出的译文（纯译文 / 双语对照 / 译文包，与原文件同格式；PDF 例外输出 DOCX）
+    └── TransStatics/  输出的 HTML 统计报告（正规表格 + 看板卡片 + 条形图 + SVG 饼图）与 *_统计.json
 ```
 
-- **输入**：用户把待翻译原文件放入 `Source/`（或在对话中给出位于 `Source/` 的文件路径）。
+- **自动建目录**：若尚无工作区，助手在原文件所在目录下依次创建 `翻译工作区/`、`source/`、`Target/`、`TransStatics/`，并把待译原文件复制进 `source/`（原文件保留不动）。可直接调用 `python scripts/trans_statics.py --init-workspace "<原文件路径>"` 创建并打印路径。
+- **大小写兼容**：`source` 与 `Source` 均可识别（已存在的目录按原名复用，不重复创建）。
+- **输入**：用户把待翻译原文件放入 `source/`（或在对话中给出原文件路径，由助手复制入内）。
 - **输出译文**：一律写入同级 `Target/`，文件名沿用原文件命名规则（如 `<源文件名>_en-US.docx`、`<源文件名>_原文-译文.xlsx`）。
-- **输出统计报告**：一律写入同级 `TransStatics/`，不写在 `Source/` 或 `Target/` 里。
-- 若用户直接粘贴文本、或文件不在 `Source/` 下，则按用户指定目录执行；未指定时译文与统计报告放在该原文件所在目录（兼容旧用法）。
+- **输出统计报告**：一律写入同级 `TransStatics/`，不写在 `source/` 或 `Target/` 里。
+- 若用户直接粘贴文本、或已明确指定其他工作区目录，则按用户指定执行；未指定且原文件不在工作区内时，按上述规则就地建工作区。
 
 ## Overview
 
@@ -149,7 +153,7 @@ python scripts/bilingual_export.py <源文件> pairs.json --order source --lang 
 ```
 
 脚本支持 `{"order":"source","pairs":[...]}` 对象格式；`--lang` 用于 DOCX 编号本地化；输出 docx/xlsx/pptx 保留原格式与位置。
-- **译文输出位置**：一律写入工作区同级 `Target/`（不存在则自动创建），不覆盖 `Source/` 中的原文件。
+- **译文输出位置**：一律写入工作区同级 `Target/`（不存在则自动创建），不覆盖 `source/`（或 `Source/`）中的原文件。
 
 ### 步骤 4：统计报告（默认输出，写入 TransStatics 文件夹）
 
@@ -164,7 +168,7 @@ python scripts/trans_statics.py <pairs.json> --workspace-dir "<工作区根目�
   - 单文档：`{"document":"文件名.docx","pairs":[{"source":"原文","target":"译文","tm_match":true}, ...]}`
   - 多文档：`{"documents":[{"document":"A.docx","pairs":[...]},{"document":"B.pdf","pairs":[...]}]}`
   - 纯 pairs 数组：`[{"source":...,"target":...,"tm_match":...}, ...]`（可用 `--name` 指定报告名）
-- **输出位置**：`<工作区根目录>/TransStatics/`（即 `Source/` 的同级目录；不存在则自动创建）。也可传 `--stat-dir` 直接指定目录。每次生成两份文件：
+- **输出位置**：`<原文件所在目录>/翻译工作区/TransStatics/`（即 `source/` 的同级目录；不存在则自动创建）。也可传 `--stat-dir` 直接指定目录。每次生成两份文件：
   - `<报告名>.html`：可视化统计报告（自包含 HTML，正规 `<table>` 表格 + 看板卡片 + CSS 条形图 + 内联 SVG 饼图；**不使用 `|` 分隔的 md 表格**，浏览器直接打开即可查看）；
   - `<报告名>_统计.json`：机器可读统计结果（`document-translation.stats/v1`），供 TM 维护人人工汇总或未来服务端上报。
   - 单文档命名：`<源文件名>_统计报告.html`；纯文本/无文档名时用 `--name` 指定或按时间戳命名。
@@ -235,7 +239,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - 不要求 LLM 直接输出双语正文；双语排版交给脚本。
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
-- **工作区三目录**：原文件取 `Source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；三者同级，路径由运行时推导，不写死在技能包内。
+- **工作区三目录**：在原文件所在目录下建 `翻译工作区/{source,Target,TransStatics}`（大小写兼容 `Source`）；原文件取 `source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；不写死绝对路径，不移动或删除原文件。
 - **每次翻译默认生成 HTML 统计报告与统计 JSON**：带 `tm_match` 的 pairs JSON → `scripts/trans_statics.py` → `<工作区根>/TransStatics/*.html` 与 `*_统计.json`，四类互斥统计（TM / 文档内重复 / 跨文档重复 / AI 净额），多文档先总计再分文档统计；用户明确不需要时可跳过。
 - **跨使用者数据边界**：助手只能统计本会话本次翻译，无法获取其他使用者的翻译或匹配数据；跨使用者汇总需由 TM 维护人用 `scripts/stat_aggregate.py` 做人工汇总，或由维护方建设服务端统计（见 `references/stats-reporting.md`）。公开包不内置内网地址、不自动外发数据。
 - 数字、型号、单位、URL、产品名、占位符原样保留（详见 `references/prompt-and-wiring.md` 与同目录相关知识库）。
