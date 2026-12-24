@@ -4,7 +4,10 @@
 在 document-translation 翻译流程中，用带 tm_match 字段的 pairs JSON 调 MCP，
 得到每段的 source / target / tm_match，再交给本脚本生成 md 统计报告。
 
-输出位置：<原文件所在目录>/TransStatics/<报告名>.md
+输出位置：<工作区根>/TransStatics/<报告名>.md
+  - 工作区约定：<工作区根>/Source 放原文件、<工作区根>/Target 放译文、<工作区根>/TransStatics 放统计报告。
+  - 可由 --workspace-dir 指定工作区根，或由 --source-dir 指向 Source 目录自动推导同级 TransStatics；
+    不写死任何本机绝对路径。
   - 单文件 <stem>_统计报告.md
   - 多文档 批量翻译统计报告_<YYYYMMDD_HHMMSS>.md
 
@@ -21,8 +24,9 @@
   3) [{"source":..., "target":..., "tm_match": true}, ...]   # 单文档，需 --name 指定名称
 
 用法：
-  python scripts/trans_statics.py pairs.json --source-dir "D:/docs"
-  python scripts/trans_statics.py batch.json --source-dir "D:/docs" --name "DHF清单统计"
+  python scripts/trans_statics.py pairs.json --workspace-dir "D:/翻译工作区"
+  python scripts/trans_statics.py pairs.json --source-dir "D:/翻译工作区/Source"
+  python scripts/trans_statics.py batch.json --stat-dir "D:/翻译工作区/TransStatics" --name "DHF清单统计"
 """
 from __future__ import annotations
 
@@ -183,10 +187,41 @@ def build_report(docs: list[tuple[str, list[dict]]], name: str, now: datetime.da
     return "\n".join(lines)
 
 
+def workspace_dirs(workspace_dir="", source_dir=""):
+    """推导工作区三目录：Source（原文件）/ Target（译文）/ TransStatics（统计报告）。
+
+    公共包不写死任何本机绝对路径；由调用方按实际工作区传入。
+    """
+    if workspace_dir:
+        root = os.path.abspath(workspace_dir)
+    elif source_dir and os.path.basename(os.path.abspath(source_dir).rstrip("\\/")).lower() == "source":
+        root = os.path.dirname(os.path.abspath(source_dir))
+    else:
+        return None
+    return {
+        "source": os.path.join(root, "Source"),
+        "target": os.path.join(root, "Target"),
+        "statics": os.path.join(root, "TransStatics"),
+    }
+
+
+def resolve_stat_dir(workspace_dir="", source_dir="", stat_dir="", input_path=""):
+    """按优先级确定统计报告输出目录。"""
+    if stat_dir:
+        return stat_dir
+    dirs = workspace_dirs(workspace_dir, source_dir)
+    if dirs:
+        return dirs["statics"]
+    base_dir = source_dir or os.path.dirname(os.path.abspath(input_path))
+    return os.path.join(base_dir, "TransStatics")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="生成 Markdown 翻译统计报告")
     ap.add_argument("input", help="pairs JSON 路径（含 tm_match 字段）")
-    ap.add_argument("--source-dir", default="", help="原文件所在目录，报告写入其下 TransStatics 子目录")
+    ap.add_argument("--workspace-dir", default="", help="工作区根目录（其下 Source / Target / TransStatics 并列）")
+    ap.add_argument("--source-dir", default="", help="Source 目录（自动推导同级 TransStatics）；兼容旧用法")
+    ap.add_argument("--stat-dir", default="", help="直接指定统计报告输出目录（最高优先级）")
     ap.add_argument("--name", default="", help="报告名（不含 .md）；默认按输入文件/文档名生成")
     args = ap.parse_args(argv)
 
@@ -197,8 +232,7 @@ def main(argv=None):
         return 2
 
     now = datetime.datetime.now()
-    base_dir = args.source_dir or os.path.dirname(os.path.abspath(args.input))
-    stat_dir = os.path.join(base_dir, "TransStatics")
+    stat_dir = resolve_stat_dir(args.workspace_dir, args.source_dir, args.stat_dir, args.input)
     os.makedirs(stat_dir, exist_ok=True)
 
     if args.name:

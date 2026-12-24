@@ -2,6 +2,7 @@
 
 > 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
 
+- **v1.0.4** (2026-12-24) — 修正工作区目录约定：原文件放 `Source/`、译文放同级 `Target/`、统计报告放同级 `TransStatics/`（三者并列，工作区根由使用者决定，技能不写死本机绝对路径）。`SKILL.md` 新增「工作区目录约定」节并统一译文/统计输出路径；`scripts/trans_statics.py` 新增 `--workspace-dir` 与 `--stat-dir`，`--source-dir` 指向 `Source` 时自动推导同级 `TransStatics`（保留旧用法兼容）；`安装说明.md`、仓库 `README.md` 同步。触发：用户明确统计报告路径不在原文件同路径，而在工作区 `TransStatics` 文件夹。
 - **v1.0.3** (2026-12-24) — 新增图片展示形式的翻译统计功能：`references/prompt-and-wiring.md` 新增模板 D（pairs JSON 增加 `tm_match` 字段，由 Dify 侧标注该段是否 100% 命中知识库记忆库，实测可返回 true/false）；新增 `scripts/trans_statics.py`，按源文本字数（CJK 逐字计 1、英文单词/数字串计 1、空白与标点不计）统计总字数、AI 翻译字数、TM 匹配字数及占比，以 Markdown 看板摘要 + 统计表 + 文本条形图 + Mermaid 饼图形式输出到原文件同路径 `TransStatics/` 文件夹；多文档先总计、再按文档分别统计；`SKILL.md` 固化「步骤 4：统计报告」为默认流程，`安装说明.md` 同步更新。触发：用户要求新增如图片展示形式的统计功能并输出 md 统计报告。
 - **v1.0.2** (2026-12-24) — 适配仓库转公开：`references/prompt-and-wiring.md` 移除内网 MCP endpoint，改为「地址由维护人单独提供，不入库」；`安装说明.md` 同步说明连接地址获取方式；版本号与 MANIFEST 同步。skill 翻译逻辑与 v1.0.1 完全一致。触发：仓库设为 public，包内不应出现内网域名与 endpoint。
 - **v1.0.1** (2026-12-23) — 修 Windows 克隆后 `version_check.py` 误报 md5 不一致：仓库根新增 `.gitattributes`（`ai-translation/** text eol=lf`）保证跨平台 LF 检出；`version_check.py` 的 md5 改为对文本文件按 LF 归一化后计算，避免系统 `core.autocrlf=true` 把 LF 检出成 CRLF 导致校验失败。触发：Windows 克隆镜像后跑自检 FAIL。
