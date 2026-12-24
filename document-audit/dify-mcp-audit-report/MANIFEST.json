@@ -1,8 +1,8 @@
 {
-  "version": "v3.3.9",
+  "version": "v3.3.10",
   "files": {
-    "CHANGELOG.md": "ea94482c39e68738b5324e86b973cf5b",
-    "SKILL.md": "6830d8f9aa9f21cbdc5d0b1bf0c2af0a",
+    "CHANGELOG.md": "a86c40edb798827a7fb611c851954901",
+    "SKILL.md": "611ec5487fdb7b5db2fa4798e36f1a88",
     "references/config.example.md": "c34724e52f9460546c75515addb2a3ef",
     "references/false_positive_baseline.md": "96350a335f14640796f2aa3e2b5869e1",
     "references/feedback_template.md": "a5ad2b8e26f60124b31b2a7216fcffc1",
@@ -16,7 +16,7 @@
     "scripts/guard_output.py": "d2f44d846bf8082f1bfc826aceb32d5d",
     "scripts/guard_report.py": "729cd4e4ef7ef96f241735da7df2d10d",
     "scripts/hard_filter.py": "ec1dec3ce4097d2771e66088c64fd8e0",
-    "scripts/noise_stats.py": "c5ba0a2cc195377129e50db44129dc32",
+    "scripts/noise_stats.py": "229e7e854ef679c7fb611d274ef790ba",
     "scripts/pdf_page_diagnostics.py": "a0007e9791ea70c7b4476944a9e6fe2f",
     "scripts/publish.py": "d9b81a173afd8475ac7bfcee745a6e89",
     "scripts/render_html.py": "f1563fe50ed1ce87adcf75a27b1b7858",

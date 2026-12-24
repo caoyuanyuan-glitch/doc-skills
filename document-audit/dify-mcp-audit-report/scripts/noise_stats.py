@@ -54,10 +54,17 @@ def count_result_lines(path):
 
 
 def count_clean_text(path):
-    """clean_results.py 输出的是带 ===== BATCH N ===== 的纯文本，不是 JSONL。
-    数与 result 同口径的"问题行"（级别/编号开头或 [维度] 级别｜ 格式），不数 BATCH 分隔行。"""
+    """兼容 clean 的两种产物格式，数与 result 同口径的"问题行"：
+    (a) clean_results.py 默认输出：带 ===== BATCH N ===== 的纯文本（跳过分隔行）；
+    (b) 流水线中间产物 clean_rows.jsonl：每行 {"batch":..., "answer":...} 的按批 JSONL。
+    历史 bug（v3.3.1~v3.3.9）：只认 (a)，传 (b) 时逐行读成 JSON 结构行 → 清洗后问题行恒为 0，漏斗倒挂。
+    探测首行是否以 { 开头自动分流，两种格式均走同一"问题行"判据。"""
     if not path or not os.path.exists(path):
         return None
+    with io.open(path, encoding='utf-8') as f:
+        first = f.readline().strip()
+    if first.startswith('{'):
+        return count_result_lines(path)  # 按批 JSONL：逐 answer 数问题行，与 result 同口径
     n = 0
     with io.open(path, encoding='utf-8') as f:
         for ln in f:

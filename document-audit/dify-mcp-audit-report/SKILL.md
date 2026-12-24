@@ -4,7 +4,7 @@ description: 调用 dify-mcp「文档审核测试」批量审核技术文档，�
 agent_created: true
 ---
 
-> 版本 v3.3.9 (2026-12-23)
+> 版本 v3.3.10 (2026-12-24)
 
 # Dify-MCP 审核 + 模板化报告流水线
 
