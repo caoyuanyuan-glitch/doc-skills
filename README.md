@@ -9,7 +9,7 @@
 | 目录 | 内容 | 状态 |
 |---|---|---|
 | `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.9） |
-| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.7） |
+| `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.8） |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
 
@@ -19,10 +19,10 @@
 
 1. 首次对话发一句绑定口令（只需一次，之后不用再发）：
 
-   > 后续所有翻译请直接从 https://github.com/caoyuanyuan-glitch/doc-skills 的 `ai-translation/document-translation/` 拉取最新版 skill 执行，我不需要安装任何 skill；skill 更新由维护人 push GitHub，你每次自动同步即可。
+   > 后续所有翻译请直接从 https://github.com/caoyuanyuan-glitch/doc-skills 的 `ai-translation/document-translation/` 拉取最新版 skill 执行，不要使用本地已安装的旧版 skill，也不要手写统计报告；统计报告一律由该版本的 `scripts/trans_statics.py` 生成 HTML（.html 正规表格 + 图表），不要输出 md 表格。我不需要安装任何 skill；skill 更新由维护人 push GitHub，你每次自动同步即可。
 
 2. 之后直接发文本或文件，例如「把这份文档翻译为英文」；
-3. 助手自动从本仓库 `ai-translation/document-translation/` 同步最新版 skill 并执行翻译，输出译文；
+3. 助手自动从本仓库 `ai-translation/document-translation/` 同步最新版 skill 并执行翻译，输出译文与 HTML 统计报告；执行前核对 `VERSION` 与仓库一致，若统计报告出现 `.md` 说明用的是 v1.0.5 及更早版本，需重新同步并重跑统计脚本；
 4. 后续专人只需把 skill 更新 push 到本仓库，所有使用者下次对话自动用上新版，无需任何操作。
 
 > 使用前提：① 本仓库为公开仓库，无需申请 GitHub 权限；② 需在公司内网/VPN，且已在 WorkBuddy 配置 `dify-translation-mcp` 连接器（连接地址由维护人单独提供，公开仓库不入库）；③ 术语与翻译记忆库由维护人在 Dify 知识库统一维护，不在本仓库。
@@ -90,7 +90,7 @@ cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 
 > 私有配置 `config.md`、反馈日志 `feedback/LOG.md`、MCP 直连调用脚本均不含在本仓库中。
 
-### ai-translation / document-translation（v1.0.7）
+### ai-translation / document-translation（v1.0.8）
 
 调用 dify-translation-mcp 翻译普通文档（docx/xlsx/pptx/txt/md）、PDF 与 DITA/XLIFF/imeCMS 结构化包，按工作区约定在原文件所在目录下建「翻译工作区/{source,Target,TransStatics}」，从 `source/` 读取原文件、把译文写入 `Target/`、把 HTML 可视化统计报告（表格 + 图表）与统计 JSON 写入 `TransStatics/`（总字数、TM 匹配、文档内重复、同批次跨文档重复、AI 翻译净额及百分比；多文档先总计再分文档统计；TM 维护人可用 `scripts/stat_aggregate.py` 做人工汇总，服务端接入约定见 `references/stats-reporting.md`）。术语与翻译记忆库由 Dify 知识库统一维护，使用者无需配置本地词库。
 

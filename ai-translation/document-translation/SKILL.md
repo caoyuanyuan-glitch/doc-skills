@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.7 (2026-12-24)
+> 版本 v1.0.8 (2026-12-24)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -183,6 +183,7 @@ python scripts/trans_statics.py <pairs.json> --workspace-dir "<工作区根目�
   1. 单次翻译**总字数、TM 匹配字数、文档内重复字数、跨文档重复字数、AI 翻译字数（净）及各自百分比**；
   2. 多文档时：**先总计所有文档**，**再按文档分别统计**各文档的四类字数、百分比与图示。
 - **重复判定边界**：规范化为去首尾空白 + 折叠连续空白、区分大小写；仅基于源文本、仅在同一使用者的同一批次内判定，不跨批次、不跨使用者。
+- **版本自检**：统计报告一律为 `.html`；若产出了 `.md`（带 `|` 分隔表格），说明未执行 v1.0.6+ 的 `scripts/trans_statics.py`（常见于误用本地旧版 skill 或手写报告），必须先从 GitHub 同步最新版并核对 `VERSION`，再重跑统计脚本。
 - 双语文件和统计报告**共用同一份带 `tm_match` 的 pairs JSON**，无需重复调用 MCP。
 
 ### 场景 C：PDF 文档翻译（输出 DOCX）

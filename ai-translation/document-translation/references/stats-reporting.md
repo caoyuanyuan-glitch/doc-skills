@@ -75,7 +75,15 @@ python scripts/stat_aggregate.py "<收集目录>" -o "<汇总报告.html>" --out
 - 由维护方在内部环境部署一个上报脚本：读取各使用者 `TransStatics/*_统计.json`，经内部认证后 POST 到统计服务；或由 Dify 服务端按应用日志直接汇总。
 - 服务端就绪后，汇总脚本 `stat_aggregate.py` 产出的 `document-translation.stats-aggregate/v1` JSON 可作为首批历史数据导入，或作为服务端口径校验基准。
 
-## 5. 口径提醒
+## 5. 版本排查：为什么出现 md 统计报告
+
+统计报告自 **v1.0.6** 起改为 `.html`（HTML 表格 + 图表）。若使用者看到 `.md`（带 `|` 分隔表格）：
+
+1. 核对实际运行的 skill `VERSION`：v1.0.3～v1.0.5 输出 md，v1.0.6+ 输出 html；
+2. 常见原因是**免安装口令未生效，助手误用了本地已安装的旧版 skill**，或助手未执行 `scripts/trans_statics.py` 而手写报告；
+3. 处理：补发 README「免安装使用」中的首次绑定口令（已明确禁止本地旧版与手写 md 报告），强制从 GitHub 同步最新版，再重跑 `scripts/trans_statics.py` 生成 `.html` 报告。
+
+## 6. 口径提醒
 
 - `tm_match` 是 Dify 知识库的语义命中标注，不是本地精确字符串比对；统计数字反映「知识库命中」与「AI/重复」的字数占比，不等同于精确 TM 复用率。
 - 若某次调用未走模板 D、未返回 `tm_match`，该段按 `false` 计为 AI 翻译，重复判定仍可正常进行。

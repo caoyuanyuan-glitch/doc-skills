@@ -2,6 +2,7 @@
 
 > 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
 
+- **v1.0.8** (2026-12-24) — 加固免安装口令与版本自检，解决「别人用后仍出 md 统计报告」：README 与详细使用 SOP 的首次口令明确「不要使用本地已安装的旧版 skill、不要手写统计报告，报告一律由最新版 `scripts/trans_statics.py` 生成 HTML（.html）」；`SKILL.md` 步骤 4 增加版本自检（出现 `.md` 即判定未跑 v1.0.6+ 脚本，需重新同步 GitHub 并重跑）；`安装说明.md` 与 `references/stats-reporting.md` 新增 md 报告排查小节；详细 SOP FAQ 增补对应条目。触发：其他使用者反馈输出了 md 统计报告，经核查远端与交付包均为 v1.0.7（仅输出 html），系未同步到最新版或手写报告所致。
 - **v1.0.7** (2026-12-24) — 明确其他使用者的目录创建逻辑：在原文件所在目录下依次创建「翻译工作区」，其下建 `source/`、`Target/`、`TransStatics/`；`trans_statics.py` 新增 `--init-workspace <原文件路径>` 与 `ensure_workspace()` 自动建目录并大小写不敏感地复用已有 `source/Source` 目录，不移动或删除原文件。`SKILL.md`、`安装说明.md`、README、两份 SOP 同步。触发：用户明确其他使用者应按此逻辑在原文件路径下建工作区。
 - **v1.0.6** (2026-12-24) — 统计报告改为 HTML 格式：新增 `scripts/stat_html.py` 渲染组件（正规 HTML `<table>` 表格、看板卡片、CSS 条形图、内联 SVG 饼图，自包含无外部依赖）；`trans_statics.py` 与 `stat_aggregate.py` 均输出 `.html`（不再输出 `|` 分隔的 md 表格），统计 JSON 结构不变。触发：用户反馈 md 表格用 `|` 间隔看不清楚，要求改成 HTML 表格。
 - **v1.0.5** (2026-12-24) — 统计维度扩展为四类互斥口径并补齐跨使用者汇总路径：`scripts/trans_statics.py` 新增「文档内重复字数」「同批次跨文档重复字数」，判定优先级 `TM 匹配 > 文档内重复 > 跨文档重复 > AI 翻译（净）`，四类合计等于总字数，并保留「TM vs 非 TM」两分法对照；每次同时输出 `*_统计.json`（`document-translation.stats/v1`，含 `--submitter` / `--batch-id`）；新增 `scripts/stat_aggregate.py` 供 TM 维护人合并多份统计 JSON 出汇总报告；新增 `references/stats-reporting.md` 说明数据边界、人工汇总流程与服务端统计接入契约（不含内网地址、不自动外发数据）。触发：用户要求补充文档内重复与同批次跨文档重复统计，并探索服务端统计或人工汇总。
