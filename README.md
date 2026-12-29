@@ -8,7 +8,7 @@
 
 | 目录 | 内容 | 状态 |
 |---|---|---|
-| `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.9） |
+| `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.10） |
 | `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.9） |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
@@ -31,6 +31,16 @@
 ## 如何安装到 WorkBuddy（需要本地安装时）
 
 以 `dify-mcp-audit-report` 为例，其余 skill 同理，只需换成对应业务域目录下的文件夹。
+
+### 第 0 步：一键创建工作区
+
+克隆/下载本仓库后，先跑顶层脚本，在主目录 `~/` 下自动建好 `审核工作区/`（含 `.tmp/`、`审核报告/`）与 `翻译工作区/`（含 `source/`、`Target/`、`TransStatics/`）：
+
+```bash
+python init_workspaces.py
+```
+
+脚本幂等，已存在的目录不覆盖、不写入任何私有配置。审核依据/知识库由作者统一维护在公司系统，本机无需建 `审核依据/`。
 
 ### 第 1 步：获取本仓库
 
@@ -71,7 +81,7 @@ python ~/.workbuddy/skills/dify-mcp-audit-report/scripts/setup.py
 cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 ```
 
-应与本仓库 `VERSION` 文件一致（当前 `v3.3.9`）。之后每次我更新了 skill，重新拉本仓库、覆盖该文件夹即可，**不用重跑 setup.py**。
+应与本仓库 `VERSION` 文件一致（当前 `v3.3.10`）。之后每次我更新了 skill，重新拉本仓库、覆盖该文件夹即可，**不用重跑 setup.py**。
 
 ### 第 5 步：探活
 
@@ -81,7 +91,7 @@ cat ~/.workbuddy/skills/dify-mcp-audit-report/VERSION
 
 ## 已收录 skill
 
-### document-audit / dify-mcp-audit-report（v3.3.9）
+### document-audit / dify-mcp-audit-report（v3.3.10）
 
 调用 dify-mcp「文档审核测试」批量审核技术文档，按使用者工作区最新模板产出审核报告的完整流水线。
 
