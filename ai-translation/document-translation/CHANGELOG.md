@@ -2,6 +2,7 @@
 
 > 每次修改写一行：版本 / 日期 / 改了什么 / 触发原因。
 
+- **v1.0.10** (2026-12-29) — 补齐 `.txt` / `.md` 格式的双语对照导出：`scripts/bilingual_export.py` 新增 `build_text()`，按行交错输出「原文行 + 译文行」（`--order target` 则译文在前），保留空行与 Markdown 行首 `#`、`>`、`-`、`1.` 等标记，输出同格式 `<源文件名>_原文-译文.txt/.md`，与 `extract_segments.py` 的 txt/md 提取能力对齐；`SKILL.md` 同步修正原先「仅支持双语 docx/xlsx/pptx」的实现缺口。触发：用户要求重新检查 txt/md 是否也能输出双语对照，核查发现 SKILL/SOP 已宣称支持但脚本实际报 unsupported format。
 - **v1.0.9** (2026-12-29) — 统一工作区目录命名，严格以 `Source`、`Target`、`TransStatics` 为准：`scripts/trans_statics.py` 的 `ensure_workspace()` 新建目录默认由小写 `source` 改为大写 `Source`（已存在小写 `source` 等大小写变体仍按原名复用，不重复建目录）；`SKILL.md`、`安装说明.md`、仓库 README 与两份 SOP 全部统一为 `Source/`、`Target/`、`TransStatics/`，并明确首次翻译时由助手在原文件所在目录下自动创建「翻译工作区」及这三个子目录。触发：用户要求核查其他用户使用时是否自动在原文件路径下创建工作区，且目录名称以 `Source`、`Target`、`TransStatics` 为准。
 - **v1.0.8** (2026-12-24) — 加固免安装口令与版本自检，解决「别人用后仍出 md 统计报告」：README 与详细使用 SOP 的首次口令明确「不要使用本地已安装的旧版 skill、不要手写统计报告，报告一律由最新版 `scripts/trans_statics.py` 生成 HTML（.html）」；`SKILL.md` 步骤 4 增加版本自检（出现 `.md` 即判定未跑 v1.0.6+ 脚本，需重新同步 GitHub 并重跑）；`安装说明.md` 与 `references/stats-reporting.md` 新增 md 报告排查小节；详细 SOP FAQ 增补对应条目。触发：其他使用者反馈输出了 md 统计报告，经核查远端与交付包均为 v1.0.7（仅输出 html），系未同步到最新版或手写报告所致。
 - **v1.0.7** (2026-12-24) — 明确其他使用者的目录创建逻辑：在原文件所在目录下依次创建「翻译工作区」，其下建 `source/`、`Target/`、`TransStatics/`；`trans_statics.py` 新增 `--init-workspace <原文件路径>` 与 `ensure_workspace()` 自动建目录并大小写不敏感地复用已有 `source/Source` 目录，不移动或删除原文件。`SKILL.md`、`安装说明.md`、README、两份 SOP 同步。触发：用户明确其他使用者应按此逻辑在原文件路径下建工作区。

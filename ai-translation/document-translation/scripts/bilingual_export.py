@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Bilingual DOCX / XLSX / PPTX exporter.
+"""Bilingual DOCX / XLSX / PPTX / TXT / MD exporter.
 
 Standalone extraction of the bilingual export algorithms from
 smart-doc-platform's ``api/translation.py``. Zero platform dependency: no
@@ -12,7 +12,7 @@ list numbering, exactly like the original platform.
 
 Input
 -----
-  source   : path to a .docx / .xlsx(.xlsm/.xltx/.xltm) / .pptx file
+  source   : path to a .docx / .xlsx(.xlsm/.xltx/.xltm) / .pptx / .txt / .md file
   pairs    : JSON file (or inline JSON string) = [{"source": "...", "target": "..."}, ...]
              This is what the platform stores in ``TranslationDoc.bilingual_pairs``.
   order    : "source" (default, original first) or "target" (translation first)
@@ -422,6 +422,44 @@ def build_pptx(source_path, pairs, order="source"):
     return buf.getvalue()
 
 
+def build_text(source_path, pairs, order="source"):
+    """Build bilingual .txt / .md by interleaving each translated line next to its original.
+
+    Preserves blank lines and Markdown line-leading markers (#, >, -, 1.) so the
+    bilingual .md remains valid Markdown. Output uses UTF-8 with LF endings.
+    """
+    with open(source_path, encoding="utf-8", errors="replace") as f:
+        raw = f.read()
+    lines = raw.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    ends_with_newline = raw.endswith(("\n", "\r"))
+    if ends_with_newline and lines and lines[-1] == "":
+        lines.pop()
+
+    lookup = make_lookup(build_translation_map(pairs))
+    first_is_source = normalize_order(order) == "source"
+    prefix_re = re.compile(r"^(\s*(?:#{1,6}\s+|>\s*|[-*+]\s+|\d+[.)]\s+)?)")
+    out = []
+    for line in lines:
+        stripped = line.strip()
+        if not stripped:
+            out.append("")
+            continue
+        translated = str(lookup(stripped) or "").strip()
+        if not translated or translated == stripped:
+            out.append(line)
+            continue
+        prefix = prefix_re.match(line).group(1)
+        bilingual_line = prefix + translated
+        if first_is_source:
+            out.extend([line, bilingual_line])
+        else:
+            out.extend([bilingual_line, line])
+    text = "\n".join(out)
+    if ends_with_newline:
+        text += "\n"
+    return text.encode("utf-8")
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -439,8 +477,8 @@ def load_pairs(arg: str):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Build bilingual DOCX/XLSX/PPTX from source file + translation pairs.")
-    p.add_argument("source", help="source .docx/.xlsx/.xlsm/.xltx/.xltm/.pptx file")
+    p = argparse.ArgumentParser(description="Build bilingual DOCX/XLSX/PPTX/TXT/MD from source file + translation pairs.")
+    p.add_argument("source", help="source .docx/.xlsx/.xlsm/.xltx/.xltm/.pptx/.txt/.md file")
     p.add_argument("pairs", help="JSON file or inline JSON: [{\"source\":\"...\",\"target\":\"...\"}]")
     p.add_argument("--order", default="source", choices=["source", "target"], help="which line comes first (default: source)")
     p.add_argument("--lang", default="", help="target language code, e.g. en (used for DOCX numbering localization)")
@@ -462,8 +500,10 @@ def main(argv=None):
             data = build_xlsx(source, pairs, args.order)
         elif ext == ".pptx":
             data = build_pptx(source, pairs, args.order)
+        elif ext in {".txt", ".md"}:
+            data = build_text(source, pairs, args.order)
         else:
-            print(f"ERROR: unsupported format: {ext} (supported: docx/xlsx/xlsm/xltx/xltm/pptx)", file=sys.stderr)
+            print(f"ERROR: unsupported format: {ext} (supported: docx/xlsx/xlsm/xltx/xltm/pptx/txt/md)", file=sys.stderr)
             return 2
     except Exception as exc:
         print(f"ERROR: build failed: {exc}", file=sys.stderr)

@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.9 (2026-12-29)
+> 版本 v1.0.10 (2026-12-29)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -37,7 +37,7 @@ agent_created: true
 **A. 普通文档 / 文本**（docx/xlsx/pptx/txt/md）：三段式流水线
 1. **提取** `scripts/extract_segments.py`：文档 → 段落 JSON；
 2. **翻译**：每段调用 Dify MCP（提示词前缀 + 段落）→ 译文 / pairs JSON；
-3. **组装** `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx；
+3. **组装** `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx/txt/md；
 4. **统计** `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → 工作区 `TransStatics/` 下的 HTML 统计报告。
 
 **C. PDF 文档**（.pdf）：提取 + 翻译 + 输出 DOCX
@@ -69,7 +69,7 @@ agent_created: true
 1. **普通文本 / docx/xlsx/pptx/txt/md？** → 场景 A（步骤 1~3）；每段调 `mcp__dify-translation-mcp__技术文档AI翻译测试`。
 2. **PDF？** → 场景 C：`workbuddy-pdf` 提取文本 → MCP 翻译 → 输出 DOCX（纯译文或双语对照）。
 3. **DITA / XLIFF / imeCMS 包？** → 场景 B（步骤 B1~B2），`dita_package.py` + `xliff_package.py` 串联，详见 `references/dita-xlf-reference.md`。
-4. **要双语 docx/xlsx/pptx？** → MCP 输出 pairs JSON → `scripts/bilingual_export.py`；PDF 来源的双语直接用 python-docx 组装。
+4. **要双语 docx/xlsx/pptx/txt/md？** → MCP 输出 pairs JSON → `scripts/bilingual_export.py`；PDF 来源的双语直接用 python-docx 组装。
 5. **术语 / 规则核对？** → 联系知识库维护人；`references/prompt-and-wiring.md` 可供参考。技能不写死具体知识库名或 TM 清单，由 Dify 侧按当前知识库检索。
 6. **MCP 不可用？** → 提示用户启用连接器后再试；本地脚本仅用于准备/组装，不能替代 Dify 模型。
 7. **翻译完成后？** → 译文写入工作区 `Target/`，并默认执行「步骤 4：统计报告」，输出 HTML 报告到工作区 `TransStatics/` 文件夹。
@@ -152,7 +152,7 @@ python scripts/extract_segments.py <源文件> -o segments.json
 python scripts/bilingual_export.py <源文件> pairs.json --order source --lang en -o <输出文件>
 ```
 
-脚本支持 `{"order":"source","pairs":[...]}` 对象格式；`--lang` 用于 DOCX 编号本地化；输出 docx/xlsx/pptx 保留原格式与位置。
+脚本支持 `{"order":"source","pairs":[...]}` 对象格式；`--lang` 用于 DOCX 编号本地化；输出 docx/xlsx/pptx/txt/md 保留原格式与位置。txt/md 双语按行交错输出「原文行 + 译文行」（`--order target` 则译文在前），保留空行，md 保留行首 `#`、`>`、`-`、`1.` 等标记，输出 `<源文件名>_原文-译文.txt/.md`（同格式）。
 - **译文输出位置**：一律写入工作区同级 `Target/`（不存在则自动创建），不覆盖 `Source/` 中的原文件。
 
 ### 步骤 4：统计报告（默认输出，写入 TransStatics 文件夹）
@@ -251,7 +251,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - `references/prompt-and-wiring.md`：核心提示词、MCP 工具、四种 query 模板、实测验证表、配置与降级。
 - `references/dita-xlf-reference.md`：DITA/XLIFF/imeCMS 包翻译 API、回调、配置、串联流程与实测记录。
 - `scripts/extract_segments.py`：文档 → 段落 JSON。
-- `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx。
+- `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx/txt/md。
 - `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → `TransStatics/*.html` 统计报告 + `*_统计.json`（含 TM / 文档内重复 / 跨文档重复 / AI 净额与可视化图表）。
 - `scripts/stat_html.py`：HTML 报告渲染组件（表格、看板卡片、条形图、SVG 饼图），由统计与汇总脚本共用。
 - `scripts/stat_aggregate.py`：TM 维护人把多份 `*_统计.json` 合并成 HTML 汇总报告（人工汇总）。
