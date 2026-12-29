@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.13 (2026-12-29)
+> 版本 v1.0.14 (2026-12-29)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -248,7 +248,8 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - 待译段落要与提取结果逐字一致，否则 `bilingual_export.py` / `docx_replace.py` 无法匹配 source→target。
 - 不要求 LLM 直接输出双语正文；双语排版交给脚本。
 - **DOCX 文本框必须纳入翻译**：提取和组装一律走 `extract_segments.py` + `docx_replace.py` / `bilingual_export.py` 的 XML 级遍历，不得仅用 `doc.paragraphs` / `doc.tables` 导致 `w:txbxContent` 文本框漏译；写入 `w:t` 时对首尾空白必须设置 `xml:space="preserve"`，防止 Word 吞掉 run 边界空格造成单词粘连。
-- **标题统一 Sentence case**：所有标题类译文按 `scripts/title_case.py` 与模板 C / D 要求采用句首大写样式，专名/型号/缩写保持原大小写，不得输出 Title Case 标题。
+- **标题与表头统一 Sentence case**：标题类与表格表头译文按 `scripts/title_case.py` 与模板 C / D 要求采用句首大写样式；Sentence case 仅作用于全称单词，缩略语与缩写词（全大写缩写、内部大写缩写、型号/货号、单位符号，如 `DNA`、`gDNA`、`PCR`、`μL`、`mL`、`MGISP-960`）一律原样保留，不得输出 Title Case 标题或表头。
+- **双语段前分页去重**：`bilingual_export.py` 为译文克隆段显式设置 `w:pageBreakBefore w:val="0"`，避免源标题样式的段前分页在译文段上重复触发，造成中文标题独占一页且下方空白；原文件中文标题的分页保留不变。
 - **固定译法**：「目录」作为独立标题时固定译为 `Contents`（不译作 `Table of Contents`）；由 `scripts/title_case.py` 的 `FIXED_TERMS` 在组装阶段兜底，模板 C / D 同步要求。
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。

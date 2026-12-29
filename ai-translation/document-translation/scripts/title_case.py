@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""标题 Sentence case（句首大写）规范化组件。
+"""标题 / 表头 Sentence case（句首大写）规范化组件。
 
-规则：所有标题类译文采用 Sentence case —— 仅标题首词（以及 "Chapter 1" /
-"Table 1-1" / "1.1" 等编号前缀后的第一个词）首字母大写，其余普通词小写；
-专有名词、产品型号、试剂名、缩写与编号保持原大小写（如 MGISP-960、DNA、
-PCR、Buffer CW1、CWBIO、Proteinase K、MagBeads V3）。
+规则：所有标题类与表格表头译文采用 Sentence case —— 仅标题首词（以及
+"Chapter 1" / "Table 1-1" / "1.1" 等编号前缀后的第一个词）首字母大写，
+其余普通全称词小写；Sentence case 仅作用于全称单词，缩略语与缩写词
+（含全大写缩写、内部大写缩写、型号/货号、单位符号）一律原样保留
+（如 MGISP-960、DNA、gDNA、PCR、WGS、μL、mL、Buffer CW1、CWBIO、
+Proteinase K、MagBeads V3）。
 
 供 bilingual_export.py 与 docx_replace.py 在组装时调用，保证即使 MCP 返回
 Title Case 也能统一规范化为 Sentence case。
@@ -15,13 +17,17 @@ import re
 
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
-# 通用技术缩写 / 品牌 / 试剂专名（不区分大小写地保护）
+# 通用技术缩写 / 品牌 / 试剂专名 / 单位符号（不区分大小写地保护）
 _PROTECT_BASE = {
     "mgi", "mgisp", "mgisp-960", "mgisp-100", "cwbio", "cw", "dna", "gdna",
     "rna", "dnb", "pcr", "wgs", "pe", "t7", "rnase", "rnasea", "dnase",
     "nuclease-free", "buffer", "proteinase", "magbeads", "pos", "wdesigner",
     "wechat", "wfex", "py", "rv", "sv", "cwbio-cw", "mgi-service",
-    "mgi-tech", "www.mgi-tech.com", "mgisp-960",
+    "mgi-tech", "www.mgi-tech.com",
+    # 单位与常见实验缩写
+    "μl", "ul", "ml", "mg", "μg", "ug", "ng", "kb", "bp", "rpm", "min",
+    "edta", "tris", "hcl", "nacl", "pbs", "etoh", "eb", "cw1", "cw2", "cw3",
+    "k", "od", "rt", "dna", "cdna", "mrna", "qpcr", "rt-pcr", "ngs", "dnbseq",
 }
 
 # 固定译法（源段落精确匹配时优先采用，不受模型自由发挥影响）
@@ -34,7 +40,8 @@ _PREFIX_RE = re.compile(
     r"^(?:(?:Chapter|Ch\.|Section|Sec\.|Table|Tab\.|Figure|Fig\.|Appendix)\s*"
     r"[A-Z0-9][A-Za-z0-9.\-]*\s*|\d+(?:\.\d+)*\s*)"
 )
-_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9\-_./]*")
+# 允许 μ、° 作为词首，保证 μL、°C 作为一个整体被识别并保留原大小写
+_WORD_RE = re.compile(r"[A-Za-zμ°][A-Za-z0-9\-_./]*")
 
 
 def style_name_map(document) -> dict:
@@ -56,8 +63,31 @@ def style_name_map(document) -> dict:
     return result
 
 
+def is_table_header_paragraph(para, source_text: str = "") -> bool:
+    """判断段落是否位于表格表头行（首行或 w:tblHeader 重复表头行）。"""
+    tr = para.getparent()
+    while tr is not None and tr.tag != f"{_WORD_NS}tr":
+        tr = tr.getparent()
+    if tr is None:
+        return False
+    tbl = tr.getparent()
+    if tbl is None or tbl.tag != f"{_WORD_NS}tbl":
+        return False
+    trPr = tr.find(f"{_WORD_NS}trPr")
+    is_repeat_header = trPr is not None and trPr.find(f"{_WORD_NS}tblHeader") is not None
+    first_row = next((r for r in tbl if r.tag == f"{_WORD_NS}tr"), None)
+    is_first_row = first_row is tr
+    if not (is_repeat_header or is_first_row):
+        return False
+    s = (source_text or "").strip()
+    # 排除表首的说明性标签行（如"软件版本：1.8.0.323及以上"）
+    return bool(s) and len(s) <= 60 and not re.search(r"[。：:]", s)
+
+
 def is_title_paragraph(para, style_names: dict, source_text: str = "") -> bool:
-    """判断段落是否为标题（标题样式 / 章节编号 / 图表题 / 居中短行）。"""
+    """判断段落是否为标题（标题样式 / 章节编号 / 图表题 / 表格表头 / 居中短行）。"""
+    if is_table_header_paragraph(para, source_text):
+        return True
     pPr = para.find(f"{_WORD_NS}pPr")
     if pPr is not None:
         pStyle = pPr.find(f"{_WORD_NS}pStyle")
@@ -91,18 +121,42 @@ def _protected_words(source_text: str) -> set:
     return words
 
 
+def _is_abbreviation(word: str) -> bool:
+    """判断是否为缩略语/缩写词（Sentence case 不适用于这类词，须原样保留）。
+
+    按连字符 / 斜杠 / 句点分段判定，避免 Customer-Supplied、Volume/Well 这类
+    全称复合词因段首大写被误判为缩写。
+    """
+    if not word:
+        return False
+    if word.lower() in _PROTECT_BASE:
+        return True
+    for seg in (s for s in re.split(r"[-/.]", word) if s):
+        letters = [c for c in seg if c.isalpha()]
+        if not letters:
+            continue
+        # 全大写缩写：DNA、PCR、WGS、RNA、PE、DNB、EB、MGISP 等
+        if len(letters) >= 2 and all(c.isupper() for c in letters):
+            return True
+        # 内部大写缩写：gDNA、mRNA、μL、°C、e.g. 等
+        if any(c.isupper() for c in seg[1:]):
+            return True
+        # 含大写字母与数字的型号/货号/代号：CW2504S、T7、PE150 等
+        if re.search(r"[A-Z]", seg) and re.search(r"\d", seg):
+            return True
+    # 跨分隔符的型号/货号（如 2/7-MGISP-960）
+    return bool(re.search(r"[A-Z]", word) and re.search(r"\d", word))
+
+
 def _cap_word(word: str, at_sentence_start: bool, protect: set) -> str:
     low = word.lower()
-    if low in protect:
-        return word
-    # 型号/货号类（含大写字母与数字，且不以数字开头）原样保留，如 MGISP-960、CW2504S、T7
-    if re.search(r"[A-Z]", word) and re.search(r"\d", word) and not word[0].isdigit():
+    if low in protect or _is_abbreviation(word):
         return word
     parts = word.split("-")
     out = []
     for idx, part in enumerate(parts):
         pl = part.lower()
-        if pl in protect:
+        if pl in protect or _is_abbreviation(part):
             out.append(part)
         elif idx == 0 and at_sentence_start:
             out.append(pl[:1].upper() + pl[1:])

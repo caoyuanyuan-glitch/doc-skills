@@ -241,6 +241,33 @@ def _strip_numbering(paragraph):
         pPr.remove(numPr)
 
 
+def _disable_page_break_before(paragraph):
+    """Explicitly turn off pageBreakBefore on a cloned translation paragraph.
+
+    Source heading styles often carry w:pageBreakBefore. When the translation is
+    cloned right after the original paragraph, the same style would force the
+    translation onto another page, leaving the original heading alone on a page
+    with the rest blank. A direct w:pageBreakBefore w:val="0" overrides the style
+    while keeping the original paragraph's page break intact.
+    """
+    pPr = paragraph.find(f"{_WORD_NS}pPr")
+    if pPr is None:
+        pPr = paragraph.makeelement(f"{_WORD_NS}pPr", {})
+        paragraph.insert(0, pPr)
+    for node in list(pPr.iter(f"{_WORD_NS}pageBreakBefore")):
+        parent = node.getparent()
+        if parent is not None:
+            parent.remove(node)
+    pbb = pPr.makeelement(f"{_WORD_NS}pageBreakBefore", {f"{_WORD_NS}val": "0"})
+    before = {"pStyle", "keepNext", "keepLines"}
+    insert_at = len(pPr)
+    for idx, child in enumerate(pPr):
+        if child.tag.split("}")[-1] not in before:
+            insert_at = idx
+            break
+    pPr.insert(insert_at, pbb)
+
+
 def _strip_fields(paragraph):
     for tag in (f"{_WORD_NS}fldChar", f"{_WORD_NS}instrText"):
         for node in list(paragraph.iter(tag)):
@@ -291,6 +318,7 @@ def build_docx(source_path, pairs, order="source", target_lang=""):
                 if parent is not None:
                     parent.remove(el)
         _remove_tab_stops(clone)
+        _disable_page_break_before(clone)
         _apply_text_to_nodes(_docx_paragraph_text_nodes(clone), translated)
         if first_is_source:
             _strip_numbering(clone)
