@@ -257,10 +257,11 @@ def resolve_stat_dir(workspace_dir="", source_dir="", stat_dir="", input_path=""
 
 
 def ensure_workspace(source_file_path: str, workspace_name: str = "翻译工作区") -> dict:
-    """在原文件所在目录下创建工作区：翻译工作区/{source,Target,TransStatics}。
+    """在原文件所在目录下创建工作区：翻译工作区/{Source,Target,TransStatics}。
 
     - 传入原文件路径或其所在目录均可；不移动、不删除原文件。
-    - 大小写不敏感地复用已存在的 source/Source、Target、TransStatics 目录。
+    - 新建目录名严格以 Source、Target、TransStatics 为准；
+      若已存在小写 source 等大小写变体则复用原名，不重复创建同名目录。
     """
     p = os.path.abspath(source_file_path)
     base = p if os.path.isdir(p) else os.path.dirname(p)
@@ -270,7 +271,7 @@ def ensure_workspace(source_file_path: str, workspace_name: str = "翻译工作�
                 if os.path.isdir(os.path.join(root, name))}
     dirs = {
         "root": root,
-        "source": os.path.join(root, existing.get("source", "source")),
+        "source": os.path.join(root, existing.get("source", "Source")),
         "target": os.path.join(root, existing.get("target", "Target")),
         "statics": os.path.join(root, existing.get("transstatics", "TransStatics")),
     }
@@ -282,9 +283,9 @@ def ensure_workspace(source_file_path: str, workspace_name: str = "翻译工作�
 def main(argv=None):
     ap = argparse.ArgumentParser(description="生成 HTML 翻译统计报告与统计 JSON")
     ap.add_argument("input", nargs="?", default="", help="pairs JSON 路径（含 tm_match 字段）")
-    ap.add_argument("--init-workspace", default="", help="传入原文件路径或目录，创建 翻译工作区/{source,Target,TransStatics} 并打印路径")
-    ap.add_argument("--workspace-dir", default="", help="工作区根目录（其下 source / Target / TransStatics 并列）")
-    ap.add_argument("--source-dir", default="", help="source 目录（自动推导同级 TransStatics）；兼容旧用法")
+    ap.add_argument("--init-workspace", default="", help="传入原文件路径或目录，创建 翻译工作区/{Source,Target,TransStatics} 并打印路径")
+    ap.add_argument("--workspace-dir", default="", help="工作区根目录（其下 Source / Target / TransStatics 并列）")
+    ap.add_argument("--source-dir", default="", help="Source 目录（自动推导同级 TransStatics）；兼容旧用法")
     ap.add_argument("--stat-dir", default="", help="直接指定统计报告输出目录（最高优先级）")
     ap.add_argument("--name", default="", help="报告名（不含 .html）；默认按输入文件/文档名生成")
     ap.add_argument("--submitter", default="", help="提交者标识（用于人工汇总 / 服务端统计）")

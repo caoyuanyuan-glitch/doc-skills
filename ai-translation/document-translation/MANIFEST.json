@@ -1,8 +1,8 @@
 {
-  "version": "v1.0.8",
+  "version": "v1.0.9",
   "files": {
-    "CHANGELOG.md": "35682b7026bdc08bf1547984cba0806c",
-    "SKILL.md": "13d8fccf88543d56be0ad6e624904d7f",
+    "CHANGELOG.md": "f8c802233d917c214f87c6304192e2a4",
+    "SKILL.md": "fabf732bc8d7a5e42651a2883efdff10",
     "references/dita-xlf-reference.md": "1400ff7ad14e6502dcaf409b9994ef4f",
     "references/prompt-and-wiring.md": "ab73f1e53b232a84329b8d6f8a291858",
     "references/stats-reporting.md": "22312e55cecffe9294ea078600f8ae1b",
@@ -12,9 +12,9 @@
     "scripts/extract_segments.py": "21bde2b7177befde56369d6c3247f1d3",
     "scripts/stat_aggregate.py": "d65d037dba6726adbb7adac2371b1a9c",
     "scripts/stat_html.py": "fa66c965db8a97fbf27953b0358d8f0f",
-    "scripts/trans_statics.py": "509e8c394f0c71bb071aa5d2ef33d7bb",
+    "scripts/trans_statics.py": "01325f13d1218c4fc361210689bf5c7b",
     "scripts/version_check.py": "3fe2a083e727fd2af41b5feff59f4bbb",
     "scripts/xliff_package.py": "51670cc8a90b7cf7b7ef476f7e8034b6",
-    "安装说明.md": "3858ccfcc753c3865c4ff6e4aa48665f"
+    "安装说明.md": "1cb3b290bee53a3f4e9caaa78a1b5f9b"
   }
 }
