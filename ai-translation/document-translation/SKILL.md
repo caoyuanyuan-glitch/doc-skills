@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.10 (2026-12-29)
+> 版本 v1.0.11 (2026-12-29)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -124,7 +124,7 @@ agent_created: true
 python scripts/extract_segments.py <源文件> -o segments.json
 ```
 
-输出：`{"source_file": "...", "segments": ["段落1", "段落2", ...]}`。支持 docx / xlsx / pptx / txt / md。依赖 `python-docx`、`openpyxl`（缺失先 `pip install python-docx openpyxl`）；PPTX 走 zip/XML 无需 python-pptx。
+输出：`{"source_file": "...", "segments": ["段落1", "段落2", ...]}`。支持 docx / xlsx / pptx / txt / md；docx 遍历 `word/document.xml` 与页眉页脚的全部 `w:p`，覆盖正文、表格、**文本框 `w:txbxContent`** 和页眉页脚，且与双语/纯译文组装脚本使用相同的段落识别逻辑。依赖 `python-docx`、`openpyxl`（缺失先 `pip install python-docx openpyxl`）；PPTX 走 zip/XML 无需 python-pptx。
 
 ### 步骤 2：逐段翻译
 
@@ -145,7 +145,15 @@ python scripts/extract_segments.py <源文件> -o segments.json
 
 > **⭐ 输出格式与原文件保持一致**（文本翻译场景通用规则）：`docx → docx`、`xlsx → xlsx`、`pptx → pptx`、`txt → txt`、`md → md`。纯译文与双语对照都要沿用原文件类型，并保留原有的段落/单元格结构、合并单元格、样式与排版；**不要**把 xlsx/docx 之类另存为 txt/md，也不要用空白新文档丢失原格式。
 
-- **纯译文**：以原文件为模板，把可译文本逐个替换为对应译文（docx 用 python-docx 原位替换 run 文本、xlsx 用 openpyxl 原位替换单元格值、pptx 在 XML/zip 层原位替换 `<a:t>`、txt/md 按顺序写回），保留格式与位置；输出扩展名与原文件相同。
+- **纯译文**：以原文件为模板，把可译文本逐个替换为对应译文，保留格式与位置；输出扩展名与原文件相同。
+  - **docx 必须用 `scripts/docx_replace.py`**（不要手写替换逻辑）：
+
+```bash
+python scripts/docx_replace.py <源文件.docx> pairs.json --lang en -o <输出文件.docx>
+```
+
+  - 该脚本与 `extract_segments.py` 覆盖范围严格一致（正文、表格、**文本框 `w:txbxContent`**、页眉页脚），原位替换 run 文本保留结构与样式，并正确写入 `xml:space="preserve"` 防止 run 边界空格被 Word 吞掉导致单词粘连。
+  - xlsx 用 openpyxl 原位替换单元格值、pptx 在 XML/zip 层原位替换 `<a:t>`、txt/md 按顺序写回。
 - **双语对照**：把 MCP 返回的 pairs 连同 `order` 写成 JSON，交给脚本：
 
 ```bash
@@ -236,8 +244,9 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 ## 关键约束
 
 - **每次调用都带核心驱动提示词前缀**（否则走审核模式，这是最常见的错误）。
-- 待译段落要与提取结果逐字一致，否则 `bilingual_export.py` 无法匹配 source→target。
+- 待译段落要与提取结果逐字一致，否则 `bilingual_export.py` / `docx_replace.py` 无法匹配 source→target。
 - 不要求 LLM 直接输出双语正文；双语排版交给脚本。
+- **DOCX 文本框必须纳入翻译**：提取和组装一律走 `extract_segments.py` + `docx_replace.py` / `bilingual_export.py` 的 XML 级遍历，不得仅用 `doc.paragraphs` / `doc.tables` 导致 `w:txbxContent` 文本框漏译；写入 `w:t` 时对首尾空白必须设置 `xml:space="preserve"`，防止 Word 吞掉 run 边界空格造成单词粘连。
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
 - **工作区三目录**：在原文件所在目录下建 `翻译工作区/{Source,Target,TransStatics}`，名称以此为准；原文件取 `Source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；已存在的小写 `source` 按原名复用，不重复建目录；不写死绝对路径，不移动或删除原文件。
@@ -252,6 +261,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - `references/dita-xlf-reference.md`：DITA/XLIFF/imeCMS 包翻译 API、回调、配置、串联流程与实测记录。
 - `scripts/extract_segments.py`：文档 → 段落 JSON。
 - `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx/txt/md。
+- `scripts/docx_replace.py`：pairs JSON → DOCX 纯译文原位替换（含文本框/页眉页脚，保留格式与空格）。
 - `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → `TransStatics/*.html` 统计报告 + `*_统计.json`（含 TM / 文档内重复 / 跨文档重复 / AI 净额与可视化图表）。
 - `scripts/stat_html.py`：HTML 报告渲染组件（表格、看板卡片、条形图、SVG 饼图），由统计与汇总脚本共用。
 - `scripts/stat_aggregate.py`：TM 维护人把多份 `*_统计.json` 合并成 HTML 汇总报告（人工汇总）。

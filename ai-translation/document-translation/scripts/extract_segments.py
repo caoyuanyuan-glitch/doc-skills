@@ -20,6 +20,7 @@ Usage:
 import argparse
 import json
 import os
+import re
 import sys
 
 
@@ -27,25 +28,49 @@ def is_blank(s):
     return not s or not s.strip()
 
 
+_WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_DOCX_PART_RE = re.compile(r"/word/(document|header\d*|footer\d*)\.xml$")
+_PAGE_NUMBER_ONLY_RE = re.compile(r"^[\s\dIVXLCDMivxlcdm\-./]*$")
+
+
+def _docx_paragraph_own_text_nodes(paragraph):
+    """A paragraph's own w:t nodes, excluding nested text boxes (w:txbxContent)."""
+    nodes = []
+    for node in paragraph.iter(_WORD_NS + "t"):
+        ancestor = node.getparent()
+        nested = False
+        while ancestor is not None and ancestor is not paragraph:
+            if ancestor.tag == _WORD_NS + "txbxContent":
+                nested = True
+                break
+            ancestor = ancestor.getparent()
+        if not nested:
+            nodes.append(node)
+    return nodes
+
+
 def extract_docx(path):
+    """Extract body, tables, text boxes and headers/footers in XML order.
+
+    Iterating every w:p in document/header/footer parts and taking each
+    paragraph's own w:t nodes (excluding nested text boxes) covers text boxes
+    without duplicating their text in the anchor paragraph.
+    """
     from docx import Document
     doc = Document(path)
     out = []
-    for p in doc.paragraphs:
-        if not is_blank(p.text):
-            out.append(p.text)
-    for ti, table in enumerate(doc.tables):
-        for row in table.rows:
-            for cell in row.cells:
-                for p in cell.paragraphs:
-                    if not is_blank(p.text):
-                        out.append(p.text)
-    # headers / footers
-    for sec in doc.sections:
-        for holder in (sec.header, sec.footer):
-            for p in holder.paragraphs:
-                if not is_blank(p.text):
-                    out.append(p.text)
+    for part in doc.part.package.parts:
+        part_name = str(getattr(part, "partname", "") or "")
+        if not _DOCX_PART_RE.search(part_name):
+            continue
+        element = getattr(part, "element", None)
+        if element is None:
+            continue
+        for para in element.iter(_WORD_NS + "p"):
+            text = "".join(n.text or "" for n in _docx_paragraph_own_text_nodes(para))
+            if is_blank(text) or _PAGE_NUMBER_ONLY_RE.fullmatch(text.strip()):
+                continue
+            out.append(text)
     return out
 
 

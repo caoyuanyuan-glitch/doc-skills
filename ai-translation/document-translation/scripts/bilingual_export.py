@@ -59,6 +59,7 @@ except ImportError:  # pptx path needs lxml for faithful serialization
     ET_LXML = None
 
 _WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 _PPTX_BILINGUAL_NAMESPACE = "http://schemas.openxmlformats.org/drawingml/2006/main"
 _DOCX_HEADER_FOOTER_PART_RE = re.compile(r"/word/(document|header\d*|footer\d*)\.xml$")
 
@@ -186,13 +187,27 @@ def _remove_tab_stops(paragraph):
             parent.remove(node)
 
 
+def _set_t_text(node, value):
+    """Set w:t text, preserving leading/trailing whitespace in OOXML.
+
+    Without xml:space="preserve", Word strips whitespace at run boundaries,
+    which glues adjacent words together (e.g. "Revision " + "History" ->
+    "RevisionHistory").
+    """
+    node.text = value
+    if value and (value[0].isspace() or value[-1].isspace()):
+        node.set(_XML_SPACE, "preserve")
+    elif _XML_SPACE in node.attrib:
+        del node.attrib[_XML_SPACE]
+
+
 def _apply_text_to_nodes(nodes, translated):
     if not nodes:
         return
     text = normalize_docx_text(translated)
     if not text:
         for node in nodes:
-            node.text = ""
+            _set_t_text(node, "")
         return
     weights = [len(node.text or "") for node in nodes]
     total = sum(weights)
@@ -210,11 +225,11 @@ def _apply_text_to_nodes(nodes, translated):
                 space = text.find(" ", pos + want)
                 if 0 <= space <= pos + want + 8:
                     chunk = text[pos:space + 1]
-        node.text = chunk
+        _set_t_text(node, chunk)
         pos += len(chunk)
         assigned += len(chunk)
     if pos < len(text):
-        nodes[-1].text = (nodes[-1].text or "") + text[pos:]
+        _set_t_text(nodes[-1], (nodes[-1].text or "") + text[pos:])
 
 
 def _strip_numbering(paragraph):
