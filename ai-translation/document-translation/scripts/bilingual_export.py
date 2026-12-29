@@ -270,7 +270,7 @@ def _localize_numbering(document, target_lang: str):
 
 def build_docx(source_path, pairs, order="source", target_lang=""):
     from docx import Document
-    from title_case import is_title_paragraph, style_name_map, to_sentence_case
+    from title_case import apply_fixed_terms, is_title_paragraph, style_name_map, to_sentence_case
 
     document = Document(source_path)
     lookup = make_lookup(build_translation_map(pairs))
@@ -280,6 +280,7 @@ def build_docx(source_path, pairs, order="source", target_lang=""):
         translated = str(lookup(text) or "").strip()
         if not translated or translated == text:
             continue
+        translated = apply_fixed_terms(translated, text)
         if is_title_paragraph(para, style_names, text):
             translated = to_sentence_case(translated, text)
         clone = copy.deepcopy(para)

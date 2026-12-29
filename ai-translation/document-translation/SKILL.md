@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.12 (2026-12-29)
+> 版本 v1.0.13 (2026-12-29)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -249,6 +249,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - 不要求 LLM 直接输出双语正文；双语排版交给脚本。
 - **DOCX 文本框必须纳入翻译**：提取和组装一律走 `extract_segments.py` + `docx_replace.py` / `bilingual_export.py` 的 XML 级遍历，不得仅用 `doc.paragraphs` / `doc.tables` 导致 `w:txbxContent` 文本框漏译；写入 `w:t` 时对首尾空白必须设置 `xml:space="preserve"`，防止 Word 吞掉 run 边界空格造成单词粘连。
 - **标题统一 Sentence case**：所有标题类译文按 `scripts/title_case.py` 与模板 C / D 要求采用句首大写样式，专名/型号/缩写保持原大小写，不得输出 Title Case 标题。
+- **固定译法**：「目录」作为独立标题时固定译为 `Contents`（不译作 `Table of Contents`）；由 `scripts/title_case.py` 的 `FIXED_TERMS` 在组装阶段兜底，模板 C / D 同步要求。
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
 - **工作区三目录**：在原文件所在目录下建 `翻译工作区/{Source,Target,TransStatics}`，名称以此为准；原文件取 `Source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；已存在的小写 `source` 按原名复用，不重复建目录；不写死绝对路径，不移动或删除原文件。

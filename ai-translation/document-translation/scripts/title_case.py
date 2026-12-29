@@ -24,6 +24,11 @@ _PROTECT_BASE = {
     "mgi-tech", "www.mgi-tech.com", "mgisp-960",
 }
 
+# 固定译法（源段落精确匹配时优先采用，不受模型自由发挥影响）
+FIXED_TERMS = {
+    "目录": "Contents",
+}
+
 _TITLE_STYLE_HINTS = ("heading", "标题", "toc", "caption", "title", "目录")
 _PREFIX_RE = re.compile(
     r"^(?:(?:Chapter|Ch\.|Section|Sec\.|Table|Tab\.|Figure|Fig\.|Appendix)\s*"
@@ -104,6 +109,12 @@ def _cap_word(word: str, at_sentence_start: bool, protect: set) -> str:
         else:
             out.append(pl)
     return "-".join(out)
+
+
+def apply_fixed_terms(text: str, source_text: str = "") -> str:
+    """源段落精确命中固定译法表时，直接采用约定译法。"""
+    key = (source_text or "").strip()
+    return FIXED_TERMS.get(key, text)
 
 
 def to_sentence_case(text: str, source_text: str = "") -> str:
