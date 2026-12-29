@@ -18,13 +18,13 @@
 
 使用者不需要安装任何 skill，也不需要知道仓库地址：
 
-1. 首次对话发一句绑定口令（只需一次，之后不用再发）：
+1. 每个新对话先发一句绑定口令（按对话生效，同一对话内发过一次后不用再发）：
 
    > 后续所有翻译请直接从 https://github.com/caoyuanyuan-glitch/doc-skills 的 `ai-translation/document-translation/` 拉取最新版 skill 执行，不要使用本地已安装的旧版 skill，也不要手写统计报告；统计报告一律由该版本的 `scripts/trans_statics.py` 生成 HTML（.html 正规表格 + 图表），不要输出 md 表格。我不需要安装任何 skill；skill 更新由维护人 push GitHub，你每次自动同步即可。
 
 2. 之后直接发文本或文件，例如「把这份文档翻译为英文」；
 3. 助手自动从本仓库 `ai-translation/document-translation/` 同步最新版 skill 并执行翻译，输出译文与 HTML 统计报告；执行前核对 `VERSION` 与仓库一致，若统计报告出现 `.md` 说明用的是 v1.0.5 及更早版本，需重新同步并重跑统计脚本；
-4. 后续专人只需把 skill 更新 push 到本仓库，所有使用者下次对话自动用上新版，无需任何操作。
+4. 后续专人只需把 skill 更新 push 到本仓库，所有使用者在新对话发一次绑定口令即自动用上新版，无需手动安装或更新。
 
 > 使用前提：① 本仓库为公开仓库，无需申请 GitHub 权限；② 需在公司内网/VPN，且已在 WorkBuddy 配置 `dify-translation-mcp` 连接器（连接地址由维护人单独提供，公开仓库不入库）；③ 术语与翻译记忆库由维护人在 Dify 知识库统一维护，不在本仓库。
 
