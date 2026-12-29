@@ -1,0 +1,128 @@
+# -*- coding: utf-8 -*-
+"""标题 Sentence case（句首大写）规范化组件。
+
+规则：所有标题类译文采用 Sentence case —— 仅标题首词（以及 "Chapter 1" /
+"Table 1-1" / "1.1" 等编号前缀后的第一个词）首字母大写，其余普通词小写；
+专有名词、产品型号、试剂名、缩写与编号保持原大小写（如 MGISP-960、DNA、
+PCR、Buffer CW1、CWBIO、Proteinase K、MagBeads V3）。
+
+供 bilingual_export.py 与 docx_replace.py 在组装时调用，保证即使 MCP 返回
+Title Case 也能统一规范化为 Sentence case。
+"""
+from __future__ import annotations
+
+import re
+
+_WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+# 通用技术缩写 / 品牌 / 试剂专名（不区分大小写地保护）
+_PROTECT_BASE = {
+    "mgi", "mgisp", "mgisp-960", "mgisp-100", "cwbio", "cw", "dna", "gdna",
+    "rna", "dnb", "pcr", "wgs", "pe", "t7", "rnase", "rnasea", "dnase",
+    "nuclease-free", "buffer", "proteinase", "magbeads", "pos", "wdesigner",
+    "wechat", "wfex", "py", "rv", "sv", "cwbio-cw", "mgi-service",
+    "mgi-tech", "www.mgi-tech.com", "mgisp-960",
+}
+
+_TITLE_STYLE_HINTS = ("heading", "标题", "toc", "caption", "title", "目录")
+_PREFIX_RE = re.compile(
+    r"^(?:(?:Chapter|Ch\.|Section|Sec\.|Table|Tab\.|Figure|Fig\.|Appendix)\s*"
+    r"[A-Z0-9][A-Za-z0-9.\-]*\s*|\d+(?:\.\d+)*\s*)"
+)
+_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9\-_./]*")
+
+
+def style_name_map(document) -> dict:
+    """从 word/styles.xml 建立 styleId -> 样式名 映射。"""
+    result = {}
+    for part in document.part.package.parts:
+        part_name = str(getattr(part, "partname", "") or "")
+        if not part_name.endswith("/word/styles.xml"):
+            continue
+        element = getattr(part, "element", None)
+        if element is None:
+            continue
+        for st in element.iter(f"{_WORD_NS}style"):
+            sid = st.get(f"{_WORD_NS}styleId")
+            name_el = st.find(f"{_WORD_NS}name")
+            name = name_el.get(f"{_WORD_NS}val") if name_el is not None else ""
+            if sid and name:
+                result[sid] = name
+    return result
+
+
+def is_title_paragraph(para, style_names: dict, source_text: str = "") -> bool:
+    """判断段落是否为标题（标题样式 / 章节编号 / 图表题 / 居中短行）。"""
+    pPr = para.find(f"{_WORD_NS}pPr")
+    if pPr is not None:
+        pStyle = pPr.find(f"{_WORD_NS}pStyle")
+        if pStyle is not None:
+            sid = pStyle.get(f"{_WORD_NS}val") or ""
+            name = (style_names.get(sid, "") or sid).lower()
+            # 排除字符样式，只看段落样式名中的标题线索
+            if any(h in name for h in _TITLE_STYLE_HINTS):
+                return True
+        jc = pPr.find(f"{_WORD_NS}jc")
+        if jc is not None and jc.get(f"{_WORD_NS}val") == "center":
+            s = (source_text or "").strip()
+            if s and len(s) <= 120 and not s.endswith(("。", ".", "：", ":")):
+                return True
+    s = (source_text or "").strip()
+    if s and len(s) <= 120 and not s.endswith(("。", ".", "：", ":")):
+        if re.match(r"^(?:第[一二三四五六七八九十\d]+章|Chapter\s+\d+|"
+                    r"表\s*\d|图\s*\d|Table\s+\d|Figure\s+\d|Fig\.\s*\d|\d+\.\d+\s)", s, re.I):
+            return True
+        # 封面/文档大标题（常位于文本框内、无标题样式）
+        if re.search(r"(说明书|操作说明|使用手册|技术手册|操作指南|Instruction\s+Manual|User\s+Manual)", s, re.I):
+            return True
+    return False
+
+
+def _protected_words(source_text: str) -> set:
+    words = set(_PROTECT_BASE)
+    for token in _WORD_RE.findall(source_text or ""):
+        if re.search(r"[A-Z]", token):
+            words.add(token.lower())
+    return words
+
+
+def _cap_word(word: str, at_sentence_start: bool, protect: set) -> str:
+    low = word.lower()
+    if low in protect:
+        return word
+    # 型号/货号类（含大写字母与数字，且不以数字开头）原样保留，如 MGISP-960、CW2504S、T7
+    if re.search(r"[A-Z]", word) and re.search(r"\d", word) and not word[0].isdigit():
+        return word
+    parts = word.split("-")
+    out = []
+    for idx, part in enumerate(parts):
+        pl = part.lower()
+        if pl in protect:
+            out.append(part)
+        elif idx == 0 and at_sentence_start:
+            out.append(pl[:1].upper() + pl[1:])
+        else:
+            out.append(pl)
+    return "-".join(out)
+
+
+def to_sentence_case(text: str, source_text: str = "") -> str:
+    """把标题译文规整为 Sentence case，保留专名/型号/缩写/编号。"""
+    if not text:
+        return text
+    protect = _protected_words(source_text)
+    s = str(text)
+    m = _PREFIX_RE.match(s)
+    split = m.end() if m else 0
+    prefix, rest = s[:split], s[split:]
+    started = False  # 前缀已包含句首标记，rest 首个词仍按句首大写
+
+    def repl(match):
+        nonlocal started
+        word = match.group(0)
+        at_start = (not started) or (split > 0 and match.start() == 0)
+        new_word = _cap_word(word, at_start, protect)
+        started = True
+        return new_word
+
+    return prefix + _WORD_RE.sub(repl, rest)

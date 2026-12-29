@@ -4,7 +4,7 @@ description: 用 dify-translation-mcp 做文档翻译的专注工作流。以该
 agent_created: true
 ---
 
-> 版本 v1.0.11 (2026-12-29)
+> 版本 v1.0.12 (2026-12-29)
 
 # 文档翻译（dify-translation-mcp 驱动）
 
@@ -140,6 +140,7 @@ python scripts/extract_segments.py <源文件> -o segments.json
 
 - 指定目标语言时，在分隔符后加一句"请将以下内容译为<目标语言>："。
 - 要双语文件或生成统计报告时，用 pairs JSON 模板（见 `references/prompt-and-wiring.md` 第 4 节 C / D），让 MCP 一次返回 `{"pairs":[{"source","target","tm_match"},...]}`；source 逐字照抄、target 只放译文、段落数一致、`tm_match` 为该段是否 100% 命中知识库记忆库（true/false，由 Dify 侧标注）。
+- **⭐ 标题大小写规则（Sentence case）**：所有标题（文档标题、章节标题、表题、图题、目录项、居中短标题）的英文译文统一采用 **Sentence case**——仅首词及编号前缀（如 `Chapter 1`、`Table 1-1`、`1.1`）后首个词首字母大写，其余普通词小写；专有名词、产品型号、试剂名与缩写保持原大小写（如 `MGISP-960`、`DNA`、`PCR`、`Buffer CW1`、`CWBIO`）。模板 C / D 已内置该要求；组装阶段 `bilingual_export.py` 与 `docx_replace.py` 还会用 `scripts/title_case.py` 按源文档标题样式自动兜底规整，确保一致。
 
 ### 步骤 3：组装输出
 
@@ -247,6 +248,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - 待译段落要与提取结果逐字一致，否则 `bilingual_export.py` / `docx_replace.py` 无法匹配 source→target。
 - 不要求 LLM 直接输出双语正文；双语排版交给脚本。
 - **DOCX 文本框必须纳入翻译**：提取和组装一律走 `extract_segments.py` + `docx_replace.py` / `bilingual_export.py` 的 XML 级遍历，不得仅用 `doc.paragraphs` / `doc.tables` 导致 `w:txbxContent` 文本框漏译；写入 `w:t` 时对首尾空白必须设置 `xml:space="preserve"`，防止 Word 吞掉 run 边界空格造成单词粘连。
+- **标题统一 Sentence case**：所有标题类译文按 `scripts/title_case.py` 与模板 C / D 要求采用句首大写样式，专名/型号/缩写保持原大小写，不得输出 Title Case 标题。
 - **输出文件格式与原文件相同**，且保留原结构与排版（纯译文与双语对照均适用）。**唯一例外：PDF 输入固定输出 DOCX**（当前环境不支持生成 PDF，也不降级为 txt/md）。
 - 术语 / 翻译记忆库由 Dify 知识库统一维护，知识库有更新时译文随之更新，不写死在提示词里。
 - **工作区三目录**：在原文件所在目录下建 `翻译工作区/{Source,Target,TransStatics}`，名称以此为准；原文件取 `Source/`，译文统一写 `Target/`，统计报告统一写 `TransStatics/`；已存在的小写 `source` 按原名复用，不重复建目录；不写死绝对路径，不移动或删除原文件。
@@ -262,6 +264,7 @@ open("out.zip", "wb").write(r2["package"])  # 完整译文包，供回传平台
 - `scripts/extract_segments.py`：文档 → 段落 JSON。
 - `scripts/bilingual_export.py`：pairs JSON → 双语 docx/xlsx/pptx/txt/md。
 - `scripts/docx_replace.py`：pairs JSON → DOCX 纯译文原位替换（含文本框/页眉页脚，保留格式与空格）。
+- `scripts/title_case.py`：标题 Sentence case 识别与规范化组件（由组装脚本自动调用）。
 - `scripts/trans_statics.py`：带 `tm_match` 的 pairs JSON → `TransStatics/*.html` 统计报告 + `*_统计.json`（含 TM / 文档内重复 / 跨文档重复 / AI 净额与可视化图表）。
 - `scripts/stat_html.py`：HTML 报告渲染组件（表格、看板卡片、条形图、SVG 饼图），由统计与汇总脚本共用。
 - `scripts/stat_aggregate.py`：TM 维护人把多份 `*_统计.json` 合并成 HTML 汇总报告（人工汇总）。

@@ -37,9 +37,11 @@ from bilingual_export import (
 
 def build_docx(source_path, pairs, target_lang=""):
     from docx import Document
+    from title_case import is_title_paragraph, style_name_map, to_sentence_case
 
     document = Document(source_path)
     lookup = make_lookup(build_translation_map(pairs))
+    style_names = style_name_map(document)
     for _part, element in _docx_parts_matching(document, _DOCX_HEADER_FOOTER_PART_RE):
         for para in element.iter(f"{_WORD_NS}p"):
             nodes = _docx_paragraph_text_nodes(para)
@@ -51,6 +53,8 @@ def build_docx(source_path, pairs, target_lang=""):
             translated = str(lookup(text) or "").strip()
             if not translated or translated == text:
                 continue
+            if is_title_paragraph(para, style_names, text):
+                translated = to_sentence_case(translated, text)
             _apply_text_to_nodes(nodes, translated)
     _localize_numbering(document, target_lang)
     buf = io.BytesIO()
