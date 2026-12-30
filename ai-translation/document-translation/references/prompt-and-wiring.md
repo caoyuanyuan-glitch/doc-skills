@@ -57,7 +57,7 @@
 
 请逐段翻译下列文本，只输出译文。输出严格的 JSON 对象：
 {"pairs":[{"source":"原文段落","target":"译文段落"},...]}
-source 逐字照抄原文，target 只放译文；保持段落数量与顺序；所有标题与表格表头的译文统一采用 Sentence case（仅首词及编号前缀后首个词首字母大写，其余全称词小写；Sentence case 仅适用于全称单词，缩略语与缩写词原样保留，如 MGISP-960、DNA、gDNA、PCR、μL、mL、Buffer CW1）；「目录」作为独立标题时固定译为 Contents（不译作 Table of Contents）；只输出 JSON 本身，不要代码块、不要解释。
+source 逐字照抄原文，target 只放译文；保持段落数量与顺序；所有标题、表格表头、文本框与表格条目译文统一采用 Sentence case（仅首词及编号前缀后首个词首字母大写，其余全称词小写；Sentence case 仅适用于全称单词，缩略语与缩写词原样保留，如 MGISP-960、DNA、gDNA、PCR、μL、mL、Buffer CW1）；「目录」作为独立标题固定译为 Contents（不译作 Table of Contents），「注意事项」固定译为 Precautions，「生产地址」「地址」均译为 address（首字母大小写依出现位置而定）；只输出 JSON 本身，不要代码块、不要解释。
 
 <待译文本（逐段）>
 ```
@@ -70,7 +70,7 @@ source 逐字照抄原文，target 只放译文；保持段落数量与顺序；
 
 请逐段翻译下列文本，只输出译文。输出严格的 JSON 对象：
 {"pairs":[{"source":"原文段落","target":"译文段落","tm_match":true或false},...]}
-source 逐字照抄原文，target 只放译文；若该段 100% 命中知识库记忆库则 tm_match 为 true，否则为 false；保持段落数量与顺序；所有标题与表格表头的译文统一采用 Sentence case（仅首词及编号前缀后首个词首字母大写，其余全称词小写；Sentence case 仅适用于全称单词，缩略语与缩写词原样保留，如 MGISP-960、DNA、gDNA、PCR、μL、mL、Buffer CW1）；「目录」作为独立标题时固定译为 Contents（不译作 Table of Contents）；只输出 JSON 本身，不要代码块、不要解释。
+source 逐字照抄原文，target 只放译文；若该段 100% 命中知识库记忆库则 tm_match 为 true，否则为 false；保持段落数量与顺序；所有标题、表格表头、文本框与表格条目译文统一采用 Sentence case（仅首词及编号前缀后首个词首字母大写，其余全称词小写；Sentence case 仅适用于全称单词，缩略语与缩写词原样保留，如 MGISP-960、DNA、gDNA、PCR、μL、mL、Buffer CW1）；「目录」作为独立标题固定译为 Contents（不译作 Table of Contents），「注意事项」固定译为 Precautions，「生产地址」「地址」均译为 address（首字母大小写依出现位置而定）；只输出 JSON 本身，不要代码块、不要解释。
 
 <待译文本（逐段）>
 ```

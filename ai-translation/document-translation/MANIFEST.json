@@ -1,22 +1,22 @@
 {
-  "version": "v1.0.14",
+  "version": "v1.0.15",
   "files": {
-    "CHANGELOG.md": "bf4348965175639054a98c046e6c6b50",
-    "SKILL.md": "c1193d501eea33c85b122118740de1a5",
+    "CHANGELOG.md": "edf05f0bfbc2066ebbf39ca353276c01",
+    "SKILL.md": "7c243df72a40bf6341a8fd520d5edf6d",
     "references/dita-xlf-reference.md": "1400ff7ad14e6502dcaf409b9994ef4f",
-    "references/prompt-and-wiring.md": "83c52ec5d80142d1e1ac06a662244ef8",
+    "references/prompt-and-wiring.md": "cf7f71cbc4c28ffe150f12f90739330b",
     "references/stats-reporting.md": "22312e55cecffe9294ea078600f8ae1b",
-    "scripts/bilingual_export.py": "44e0c3eee07bab61cd18d295f10d2261",
+    "scripts/bilingual_export.py": "e52ac61d2e72406a751a5b01b8579901",
     "scripts/dita_package.py": "474811977535c3e4c87dfb81fcc59a21",
     "scripts/dita_package_config.json": "9d918f6a59d63fb83fad1ddfa9af7a43",
     "scripts/docx_replace.py": "919d5549fa83609437d9fc244455d740",
     "scripts/extract_segments.py": "90c594a9cdb39e0433debfea2fa7fcb4",
     "scripts/stat_aggregate.py": "d65d037dba6726adbb7adac2371b1a9c",
     "scripts/stat_html.py": "fa66c965db8a97fbf27953b0358d8f0f",
-    "scripts/title_case.py": "50cc30aa87aeeddfe4b7ffe0146ca897",
+    "scripts/title_case.py": "d3385de177b2a30c1bfce16285b63020",
     "scripts/trans_statics.py": "01325f13d1218c4fc361210689bf5c7b",
     "scripts/version_check.py": "3fe2a083e727fd2af41b5feff59f4bbb",
     "scripts/xliff_package.py": "51670cc8a90b7cf7b7ef476f7e8034b6",
-    "安装说明.md": "e75cbfa2f7d92c7bbc78f05430d11f61"
+    "安装说明.md": "09332d68d02a28b337fc625afcdab2f9"
   }
 }

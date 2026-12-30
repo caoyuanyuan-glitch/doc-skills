@@ -33,12 +33,21 @@ _PROTECT_BASE = {
 # 固定译法（源段落精确匹配时优先采用，不受模型自由发挥影响）
 FIXED_TERMS = {
     "目录": "Contents",
+    "注意事项": "Precautions",
 }
+
+# 术语级固定译法：源段落含该术语时，将译文中对应英文表达统一替换；
+# 首字母大小写由出现位置决定（句首 / 标签冒号后大写，句中保持小写）。
+TERM_TRANSLATIONS = {
+    "生产地址": "address",
+    "地址": "address",
+}
+_ADDRESS_EN_RE = re.compile(r"(?:(?:Manufacturing|Production|Mailing)\s+)?Address\b", re.I)
 
 _TITLE_STYLE_HINTS = ("heading", "标题", "toc", "caption", "title", "目录")
 _PREFIX_RE = re.compile(
     r"^(?:(?:Chapter|Ch\.|Section|Sec\.|Table|Tab\.|Figure|Fig\.|Appendix)\s*"
-    r"[A-Z0-9][A-Za-z0-9.\-]*\s*|\d+(?:\.\d+)*\s*)"
+    r"[A-Z0-9][A-Za-z0-9.\-]*\s*|\d+(?:\.\d+)+\s*)"
 )
 # 允许 μ、° 作为词首，保证 μL、°C 作为一个整体被识别并保留原大小写
 _WORD_RE = re.compile(r"[A-Za-zμ°][A-Za-z0-9\-_./]*")
@@ -84,8 +93,17 @@ def is_table_header_paragraph(para, source_text: str = "") -> bool:
     return bool(s) and len(s) <= 60 and not re.search(r"[。：:]", s)
 
 
+def _has_ancestor(el, tag: str) -> bool:
+    cur = el.getparent()
+    while cur is not None:
+        if cur.tag == tag:
+            return True
+        cur = cur.getparent()
+    return False
+
+
 def is_title_paragraph(para, style_names: dict, source_text: str = "") -> bool:
-    """判断段落是否为标题（标题样式 / 章节编号 / 图表题 / 表格表头 / 居中短行）。"""
+    """判断段落是否为标题类条目（标题 / 图表题 / 表头 / 文本框条目 / 表格单元格条目 / 居中短行）。"""
     if is_table_header_paragraph(para, source_text):
         return True
     pPr = para.find(f"{_WORD_NS}pPr")
@@ -109,6 +127,10 @@ def is_title_paragraph(para, style_names: dict, source_text: str = "") -> bool:
             return True
         # 封面/文档大标题（常位于文本框内、无标题样式）
         if re.search(r"(说明书|操作说明|使用手册|技术手册|操作指南|Instruction\s+Manual|User\s+Manual)", s, re.I):
+            return True
+        # 文本框内条目（封面标题、版本信息标签）与表格单元格内条目（表头与数据项）：
+        # 排除完整句子（长句或句末标点），避免误伤正文描述
+        if _has_ancestor(para, f"{_WORD_NS}txbxContent") or _has_ancestor(para, f"{_WORD_NS}tc"):
             return True
     return False
 
@@ -165,10 +187,29 @@ def _cap_word(word: str, at_sentence_start: bool, protect: set) -> str:
     return "-".join(out)
 
 
+def apply_term_translations(text: str, source_text: str = "") -> str:
+    """术语级固定译法：按源文术语统一译文用词，首字母大小写随位置而定。"""
+    src = str(source_text or "")
+    if not any(term in src for term in TERM_TRANSLATIONS):
+        return text
+    target = TERM_TRANSLATIONS.get("生产地址") if "生产地址" in src else TERM_TRANSLATIONS.get("地址")
+    if not target:
+        return text
+
+    def repl(match):
+        prefix = match.string[:match.start()].rstrip()
+        at_start = (not prefix) or prefix.endswith((":", "：", ".", "。", ";", "；", "\n"))
+        return target[:1].upper() + target[1:] if at_start else target
+
+    return _ADDRESS_EN_RE.sub(repl, str(text))
+
+
 def apply_fixed_terms(text: str, source_text: str = "") -> str:
-    """源段落精确命中固定译法表时，直接采用约定译法。"""
+    """源段落精确命中固定译法表时直接采用约定译法；否则应用术语级固定译法。"""
     key = (source_text or "").strip()
-    return FIXED_TERMS.get(key, text)
+    if key in FIXED_TERMS:
+        return FIXED_TERMS[key]
+    return apply_term_translations(text, source_text)
 
 
 def to_sentence_case(text: str, source_text: str = "") -> str:
@@ -180,7 +221,9 @@ def to_sentence_case(text: str, source_text: str = "") -> str:
     m = _PREFIX_RE.match(s)
     split = m.end() if m else 0
     prefix, rest = s[:split], s[split:]
-    started = False  # 前缀已包含句首标记，rest 首个词仍按句首大写
+    # 前缀已包含句首标记，rest 首个词仍按句首大写；
+    # 若整体以数字开头（如 "8 Boxes"、"96-Well"），数字后的词不视为句首
+    started = bool(re.match(r"^\s*\d", s))
 
     def repl(match):
         nonlocal started
