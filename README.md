@@ -10,6 +10,7 @@
 |---|---|---|
 | `document-audit/` | 技术文档合规审核相关 skill | 已上传 `dify-mcp-audit-report`（v3.3.10） |
 | `ai-translation/` | AI 翻译相关 skill | 已上传 `document-translation`（v1.0.14） |
+| `image-description-generation/` | 图片生成说明书章节 skill 与风格指南库 | 已上传 `image-description-generation` |
 | `intelligent-qa/` | 智能问答相关 skill | 待上传 |
 | `technical-doc-kb/` | 技术文档知识库相关 skill | 待上传 |
 | `PLM-skills/` | PLM 受控流程相关 skill | 已上传 `plm-controlled-doc-flow` |
