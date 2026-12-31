@@ -1,3 +1,7 @@
+## v1.0.2（2026-12-31）
+
+- 安全复查收尾：ZTRON-LITE 风格要点中句式样本的内网默认地址（https://192.168.100.50）泛化为 https://<设备默认IP>，语料不再含具体内网 IP。
+
 # image-description-generation 版本记录
 
 版本管理约定：每次修改本模块（SKILL.md 或风格语料库），VERSION 号 +1，并在本文件追加一行变更说明。分发包文件名带版本后缀（如 `image-description-generation-v1.0.0.zip`）。
